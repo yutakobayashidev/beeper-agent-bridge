@@ -1,0 +1,27 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "muse-link"
+version = "0.1.0"
+description = "Post notifications to a Muse side chat as a send-only gadget, through the official Muse Gadget SDK"
+license = "Apache-2.0"
+requires-python = ">=3.11"
+dependencies = [
+  # The official SDK, pinned to one commit. Only its pairing needs D-Bus and GLib (dbus-python,
+  # PyGObject), which come from the system packages in the container image.
+  "musegadget @ https://github.com/facebookincubator/muse-gadget-sdk/archive/7696fe129f933e944501b7071010f7c6a62ab1d4.tar.gz#subdirectory=linux",
+]
+
+[project.scripts]
+muse-link = "muse_link.__main__:main"
+
+[dependency-groups]
+dev = ["pytest>=8"]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

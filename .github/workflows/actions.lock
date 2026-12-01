@@ -6,6 +6,7 @@ workflows:
     '.github/workflows/ci.yml':
         - 'actions/checkout@v7.0.1'
         - 'actions/setup-node@v7.0.0'
+        - 'astral-sh/setup-uv@v10.4.0'
         - 'nixbuild/nix-quick-install-action@v36'
         - 'pnpm/action-setup@v6.0.10'
 dependencies:
@@ -19,6 +20,11 @@ dependencies:
         commit: 'sha1-820762786026740c76f36085b0efc47a31fe5020'
         owner_id: 44036562
         repo_id: 189476904
+    'astral-sh/setup-uv@v10.4.0':
+        ref: 'v10.4.0'
+        commit: 'sha1-1db35dd8eee11c5894872e0b383ae6c406cf738d'
+        owner_id: 115962839
+        repo_id: 846733598
     'nixbuild/nix-quick-install-action@v36':
         ref: 'v36'
         commit: 'sha1-e0ea8f6061c766e5c1d927cea8be769a1c5108a9'

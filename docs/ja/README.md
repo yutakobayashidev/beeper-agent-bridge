@@ -19,4 +19,4 @@
 
 [起動と設定](running.md) · [開発環境](dev-environment.md) · [エージェントとの接続](integrations.md) · [イベントの挙動](events.md) · [用語集](glossary.md)
 
-[起動経路の調査](adr/0001-agent-trigger-interfaces.md) · [配信の設計](adr/0002-event-delivery-pipeline.md) · [購読の登録](adr/0003-agent-registered-subscriptions.md)
+[起動経路の調査](adr/0001-agent-trigger-interfaces.md) · [配信の設計](adr/0002-event-delivery-pipeline.md) · [購読の登録](adr/0003-agent-registered-subscriptions.md) · [Muse への配信](adr/0004-muse-send-only-gadget.md)

@@ -71,6 +71,21 @@ services:
       dev:
         ipv4_address: 172.28.5.10
 
+  muse-link:
+    build:
+      context: ../muse-link
+    environment:
+      MUSEGADGET_SDK_TOKEN: ${MUSE_SDK_TOKEN:?Set MUSE_SDK_TOKEN in dev/.env}
+      MUSE_LINK_TOKEN_FILE: /run/muse-link/token
+    volumes:
+      - muse-link-data:/var/lib/muse-link
+      - ./.state/muse-link-token:/run/muse-link/token:ro
+      # Bluetooth pairing only: BlueZ on the host, reached over the system bus.
+      - /run/dbus/system_bus_socket:/run/dbus/system_bus_socket
+    networks:
+      dev:
+        ipv4_address: 172.28.5.12
+
 networks:
   dev:
     ipam:
@@ -82,3 +97,4 @@ volumes:
   bridge-data:
   hermes-data:
   hermes-tls-data:
+  muse-link-data:

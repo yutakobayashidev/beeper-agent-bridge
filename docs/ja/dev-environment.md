@@ -70,3 +70,13 @@ docker compose -f dev/compose.yaml down -v
 ```
 
 状態はすべて消えますが、Beeper のアカウントにはログインした端末が残ります。Desktop API にログアウトの操作がないため、別端末の Beeper の設定から端末を削除してください。
+
+## Muse への通知（muse-link）
+
+`muse-link` は、受け取った通知を Muse のサイドチャットに投稿する送信専用のデバイスです（[ADR 0004](adr/0004-muse-send-only-gadget.md)）。Muse にはコマンドを一つも登録しないので、Muse がこのマシンで何かを実行することはありません。
+
+1. [gadgets.muse.ai](https://gadgets.muse.ai/settings/sdk-tokens) で Gadget SDK のトークンを発行し、`dev/.env` の `MUSE_SDK_TOKEN` に書きます。
+2. `docker compose -f dev/compose.yaml up -d muse-link` で起動します。
+3. ペアリングしていなければ、ログに `MuseGadgetXXXXXX` を追加するよう表示されます。Muse アプリの **設定 > デバイス**で開発者モードをオンにし、**デバイスを追加**からそのデバイスを選びます。Bluetooth を使うのはこの1回だけです。
+
+送信は `POST http://muse-link:8788/v1/messages` に、`Authorization: Bearer <dev/.state/muse-link-token の値>` と `Idempotency-Key` を付けて JSON を送ります。`{"text": "..."}` はそのまま投稿し、それ以外の JSON は外部データとして注記を付けて投稿します。同じ `Idempotency-Key` は7日間、二重に投稿しません。送信を始めたあとに結果が分からなくなった通知は `unknown` になり、自動では再送しません。

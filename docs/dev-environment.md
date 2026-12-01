@@ -70,3 +70,13 @@ docker compose -f dev/compose.yaml down -v
 ```
 
 This removes all local state, but the signed-in device stays on the Beeper account. The Desktop API has no sign-out operation, so remove the device from Beeper's settings on another device.
+
+## Muse notifications (muse-link)
+
+`muse-link` is a send-only device that posts incoming notifications to a Muse side chat ([ADR 0004](adr/0004-muse-send-only-gadget.md)). It registers no commands with Muse, so Muse cannot run anything on this machine.
+
+1. Issue a Gadget SDK token at [gadgets.muse.ai](https://gadgets.muse.ai/settings/sdk-tokens) and set `MUSE_SDK_TOKEN` in `dev/.env`.
+2. Start it with `docker compose -f dev/compose.yaml up -d muse-link`.
+3. When unpaired, the log asks you to add `MuseGadgetXXXXXX`. In the Muse app, turn on Developer mode under **Settings > Devices**, then choose that device under **Add Device**. This is the only time Bluetooth is used.
+
+Send notifications with `POST http://muse-link:8788/v1/messages`, `Authorization: Bearer <value of dev/.state/muse-link-token>`, and `Idempotency-Key`. `{"text": "..."}` is posted as is; any other JSON is posted as external data with a note. A repeated `Idempotency-Key` is not posted again for seven days. A notification whose outcome became uncertain after sending started is marked `unknown` and never resent automatically.

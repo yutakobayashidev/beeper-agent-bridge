@@ -6,6 +6,7 @@ umask 077
 mkdir -p .state
 # Hermes takes ownership of the mounted copy, so replace it instead of writing through it.
 rm -f .state/hermes-config.yaml && cp hermes-config.yaml .state/hermes-config.yaml
+[[ -f .state/muse-link-token ]] || head -c 32 /dev/urandom | base64 | tr -d '/+=' > .state/muse-link-token
 [[ -f .state/credential-key ]] || head -c 32 /dev/urandom | base64 > .state/credential-key
 if [[ ! -f .env ]]; then
   token=$(head -c 32 /dev/urandom | base64 | tr -d '/+=')

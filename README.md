@@ -21,4 +21,4 @@ The bridge subscribes and delivers through MCP Events. Delivery to agents withou
 
 See [running the bridge](docs/running.md), [the development environment](docs/dev-environment.md), [agent integrations and network access](docs/integrations.md), [event behavior](docs/events.md), and the [glossary](GLOSSARY.md).
 
-[Architecture decisions](docs/adr/0001-agent-trigger-interfaces.md) · [Event delivery](docs/adr/0002-event-delivery-pipeline.md) · [Subscription registration](docs/adr/0003-agent-registered-subscriptions.md)
+[Architecture decisions](docs/adr/0001-agent-trigger-interfaces.md) · [Event delivery](docs/adr/0002-event-delivery-pipeline.md) · [Subscription registration](docs/adr/0003-agent-registered-subscriptions.md) · [Muse delivery](docs/adr/0004-muse-send-only-gadget.md)
