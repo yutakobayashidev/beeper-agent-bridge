@@ -2,7 +2,7 @@
 
 [English](../../README.md)
 
-選んだ Beeper の会話に新着メッセージが届いたら、Webhook で AI エージェントや自動処理を起動するプロジェクトです。現在は導入ガイドと構成例を用意しています。イベントを配信する bridge 本体は実装予定です。
+選んだ Beeper の会話に新着メッセージが届いたら、Webhook で AI エージェントや自動処理を起動するプロジェクトです。Bridge は MCP Events での購読と配信に対応しています。MCP Events に対応しないエージェント向けの配信は実装予定です。
 
 ## Beeper の導入方式
 
@@ -17,6 +17,6 @@
 2. その ID の新着を購読します。エージェントが bridge の MCP に購読を登録します。MCP Events に対応しないエージェントには購読登録用のツールを用意し、通知の受信先は運用者が接続ごとに設定します。
 3. Bridge が Beeper の WebSocket で会話を監視し、該当するイベントを届けます。エージェントは必要に応じて Beeper MCP から前後の会話を取得します。
 
-[エージェントとの接続](integrations.md) · [イベントの挙動](events.md) · [用語集](glossary.md)
+[起動と設定](running.md) · [エージェントとの接続](integrations.md) · [イベントの挙動](events.md) · [用語集](glossary.md)
 
 [起動経路の調査](adr/0001-agent-trigger-interfaces.md) · [配信の設計](adr/0002-event-delivery-pipeline.md) · [購読の登録](adr/0003-agent-registered-subscriptions.md)

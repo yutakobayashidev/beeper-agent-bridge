@@ -59,3 +59,15 @@ export const seenMessages = sqliteTable(
   },
   (table) => [primaryKey({ columns: [table.targetId, table.chatId, table.messageId] })],
 );
+
+/** The MCP Events callback for a subscription a client registered through `events/subscribe`. */
+export const mcpEventCallbacks = sqliteTable("mcp_event_callbacks", {
+  subscriptionId: text("subscription_id")
+    .primaryKey()
+    .references(() => subscriptions.id, { onDelete: "cascade" }),
+  callbackUrl: text("callback_url").notNull(),
+  secretCiphertext: text("secret_ciphertext").notNull(),
+  previousSecretCiphertext: text("previous_secret_ciphertext"),
+  rotationExpiresAt: integer("rotation_expires_at"),
+  verifiedAt: integer("verified_at").notNull(),
+});

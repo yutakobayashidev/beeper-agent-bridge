@@ -19,7 +19,7 @@ The bridge owns Beeper monitoring and durable delivery to support the trigger pa
 
 Reuse event IDs on retries to MCP Events and signed webhook receivers. Retry transient failures within a bound where receiver deduplication is verified. Where acknowledgement can be lost and duplicate starts cannot be ruled out, as with Grok and Muse, record an unknown outcome and stop automatic retries. HTTP success records receiver acknowledgement. Agent completion is outside the delivery state.
 
-Apply destination checks, TLS verification, and redirect rejection to MCP client-supplied callbacks. The operator defines any Tailnet exceptions. Read Grok keys and Muse authorization from operator configuration. Event bodies and subscription arguments cannot select provider targets or credentials. Default to identifiers and necessary metadata. Enable message text per destination.
+Apply destination checks, TLS verification, and redirect rejection to MCP client-supplied callbacks. Callbacks on private networks require an operator-listed origin pinned to its addresses. Only Tailscale, RFC 1918, and IPv6 unique local addresses qualify; loopback and link-local never do. Read Grok keys and Muse authorization from operator configuration. Event bodies and subscription arguments cannot select provider targets or credentials. Default to identifiers and necessary metadata. Enable message text per destination.
 
 ## Verification
 
