@@ -81,7 +81,7 @@ Hermes sends no cursor when it renews a subscription. That is expected: the brid
 
 Muse cannot use MCP Events and accepts no inbound connections from the tailnet ([ADR 0001](adr/0001-agent-trigger-interfaces.md)). Muse subscribes through the subscription tools instead, and muse-link, a send-only device, posts each delivery to a Muse side chat ([ADR 0004](adr/0004-muse-send-only-gadget.md)). This path was verified on real devices, from subscription to the side-chat post.
 
-1. Start muse-link and pair it once over Bluetooth LE, following [muse-link in the development environment](dev-environment.md#muse-notifications-muse-link). The bridge rejects loopback receivers, so set `MUSE_LINK_LISTEN` to a private address the bridge can reach. muse-link creates its side chat on first start and keeps using it.
+1. Start muse-link and pair it once over Bluetooth LE, following [muse-link in the development environment](dev-environment.md#muse-notifications-muse-link). Receivers from the operator configuration skip the destination rules, so on the bridge's host muse-link can stay on loopback (the default `127.0.0.1:8788`). muse-link creates its side chat on first start and keeps using it.
 2. Add an agent connection for Muse and bind muse-link to it as the receiver. muse-link deduplicates on `Idempotency-Key`, so set `idempotent: true`. Put the same token in `tokenFile` that muse-link reads from `MUSE_LINK_TOKEN_FILE`.
 
    ```json
@@ -92,13 +92,12 @@ Muse cannot use MCP Events and accepts no inbound connections from the tailnet (
          "tokenSha256": "<SHA-256 of the Muse token>",
          "receiver": {
            "type": "webhook",
-           "url": "http://muse-link.example.internal:8788/v1/messages",
+           "url": "http://127.0.0.1:8788/v1/messages",
            "tokenFile": "/run/bridge/muse-link-token",
            "idempotent": true
          }
        }
-     ],
-     "callbackDestinations": { "http://muse-link.example.internal:8788": ["10.0.0.12"] }
+     ]
    }
    ```
 

@@ -81,7 +81,7 @@ Hermes は更新時にカーソルを送りません。Bridge が `cursor` に `
 
 Muse は MCP Events を使えず、tailnet からの着信も受けません（[ADR 0001](adr/0001-agent-trigger-interfaces.md)）。そこで Muse は購読登録用のツールで購読し、配信は送信専用のデバイス muse-link が Muse のサイドチャットに投稿します（[ADR 0004](adr/0004-muse-send-only-gadget.md)）。この経路は購読からサイドチャットへの投稿まで実機で確認しました。
 
-1. muse-link を起動し、Bluetooth LE で一度だけペアリングします。手順は [開発環境の muse-link](dev-environment.md#muse-への通知muse-link) と同じです。Bridge はループバックの受信先を拒否するので、`MUSE_LINK_LISTEN` には bridge から届くプライベートなアドレスを指定します。投稿先のサイドチャットは初回起動時に作られ、以後は同じものを使います。
+1. muse-link を起動し、Bluetooth LE で一度だけペアリングします。手順は [開発環境の muse-link](dev-environment.md#muse-への通知muse-link) と同じです。運用者が設定した受信先には宛先の制限がかからないので、bridge と同じホストならループバック（既定の `127.0.0.1:8788`）のままで届きます。投稿先のサイドチャットは初回起動時に作られ、以後は同じものを使います。
 2. Bridge の設定に Muse のエージェント接続を追加し、受信先として muse-link を紐付けます。muse-link は `Idempotency-Key` で重複を弾くので `idempotent: true` にします。`tokenFile` には muse-link の `MUSE_LINK_TOKEN_FILE` と同じトークンを置きます。
 
    ```json
@@ -92,13 +92,12 @@ Muse は MCP Events を使えず、tailnet からの着信も受けません（[
          "tokenSha256": "<Muse 用トークンの SHA-256>",
          "receiver": {
            "type": "webhook",
-           "url": "http://muse-link.example.internal:8788/v1/messages",
+           "url": "http://127.0.0.1:8788/v1/messages",
            "tokenFile": "/run/bridge/muse-link-token",
            "idempotent": true
          }
        }
-     ],
-     "callbackDestinations": { "http://muse-link.example.internal:8788": ["10.0.0.12"] }
+     ]
    }
    ```
 
