@@ -4,6 +4,7 @@ import { createBeeperListenerStore, listWatchChats } from "./beeper/store";
 import { loadConfig } from "./config";
 import { createHttpServer } from "./http";
 import { createMcpRequestHandler } from "./mcp/server";
+import { deliverToReceivers } from "./delivery/receivers";
 import { deliverMcpEvents } from "./mcp-events/events";
 import { createWebhookSender } from "./mcp-events/webhook";
 import { openDatabase } from "./storage/database";
@@ -26,7 +27,10 @@ const stopListener = startBeeperListener({
 const controller = new AbortController();
 let delivering: Promise<unknown> | undefined;
 const deliveryTimer = setInterval(() => {
-  delivering ??= deliverMcpEvents(database, { sender, signal: controller.signal })
+  delivering ??= Promise.all([
+    deliverMcpEvents(database, { sender, signal: controller.signal }),
+    deliverToReceivers(database, config, { sender, signal: controller.signal }),
+  ])
     .catch(() => console.error("Event delivery failed; retrying."))
     .finally(() => (delivering = undefined));
 }, 1000);

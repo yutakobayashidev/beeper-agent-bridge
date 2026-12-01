@@ -15,14 +15,16 @@ const origin = z
 const receiverSchema = z.discriminatedUnion("type", [
   z
     .object({
-      type: z.literal("grok-bot"),
-      /** The URL a Grok Bot routine's webhook trigger issued. */
-      url: z
-        .string()
-        .url()
-        .refine((value) => new URL(value).protocol === "https:", "Use an https URL."),
-      /** File holding the routine's bearer key, read at delivery time. */
-      keyFile: z.string().min(1),
+      /** A generic HTTPS endpoint, such as muse-link or a Grok Bot routine trigger. */
+      type: z.literal("webhook"),
+      url: z.string().url(),
+      /** File holding the bearer token, read at delivery time. */
+      tokenFile: z.string().min(1),
+      /**
+       * Whether the receiver deduplicates on `Idempotency-Key`. Only then are uncertain
+       * outcomes retried; otherwise they are recorded as unknown and never resent (ADR 0002).
+       */
+      idempotent: z.boolean(),
     })
     .strict(),
 ]);
