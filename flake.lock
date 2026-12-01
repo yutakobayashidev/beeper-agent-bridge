@@ -16,9 +16,26 @@
         "type": "github"
       }
     },
+    "nur-packages": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1796020439,
+        "narHash": "sha256-9JaSkn94URC//3nUzBMA08ajrhrpk2G3mpnODabVvVc=",
+        "owner": "yutakobayashidev",
+        "repo": "nur-packages",
+        "rev": "7f0747e9a89611870c5301a720a0e4d8dec8156b",
+        "type": "github"
+      },
+      "original": {
+        "owner": "yutakobayashidev",
+        "repo": "nur-packages",
+        "type": "github"
+      }
+    },
     "root": {
       "inputs": {
-        "nixpkgs": "nixpkgs"
+        "nixpkgs": "nixpkgs",
+        "nur-packages": "nur-packages"
       }
     }
   },

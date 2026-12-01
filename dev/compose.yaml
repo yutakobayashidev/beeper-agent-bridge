@@ -1,0 +1,63 @@
+# Disposable dev environment: Beeper Server, the bridge, and Hermes on one private network.
+# Build the Beeper image first with `nix build .#beeper-server-image && docker load < result`.
+# `docker compose -f dev/compose.yaml down -v` removes all state.
+name: beeper-agent-bridge-dev
+
+services:
+  beeper:
+    image: beeper-agent-bridge/beeper-server:dev
+    pull_policy: never
+    volumes:
+      - beeper-data:/data
+    networks:
+      dev:
+        ipv4_address: 172.28.5.2
+
+  bridge:
+    build:
+      context: ..
+      dockerfile: dev/bridge.Dockerfile
+    depends_on: [beeper]
+    environment:
+      BEEPER_API_URL: http://beeper:23373
+      BEEPER_TOKEN: ${BEEPER_TOKEN:?Set BEEPER_TOKEN in dev/.env}
+      BEEPER_HOST_ID: dev
+      BRIDGE_LISTEN: 0.0.0.0:8787
+      BRIDGE_DB_PATH: /data/bridge.sqlite
+      BRIDGE_CONFIG_FILE: /run/bridge/config.json
+      BRIDGE_CREDENTIAL_KEY_FILE: /run/bridge/credential-key
+    volumes:
+      - bridge-data:/data
+      - ./.state/bridge-config.json:/run/bridge/config.json:ro
+      - ./.state/credential-key:/run/bridge/credential-key:ro
+    networks:
+      dev:
+        ipv4_address: 172.28.5.3
+
+  hermes:
+    image: nousresearch/hermes-agent:v0.23.5
+    depends_on: [bridge]
+    command: ["gateway", "run"]
+    env_file: .env
+    environment:
+      HERMES_UID: ${HERMES_UID:-10000}
+      HERMES_GID: ${HERMES_GID:-10000}
+    volumes:
+      - hermes-data:/opt/data
+      # A copy made by dev/setup.sh: Hermes changes the owner of everything under /opt/data.
+      - ./.state/hermes-config.yaml:/opt/data/config.yaml
+    networks:
+      dev:
+        # dev/bridge-config.json pins the callback origin to this address.
+        ipv4_address: 172.28.5.10
+
+networks:
+  dev:
+    ipam:
+      config:
+        - subnet: 172.28.5.0/24
+
+volumes:
+  beeper-data:
+  bridge-data:
+  hermes-data:

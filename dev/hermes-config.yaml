@@ -1,0 +1,23 @@
+# Hermes config for the disposable dev environment. Secrets come from dev/.env through ${VAR}.
+mcp_servers:
+  # Standard Beeper MCP, for finding chats and reading context.
+  beeper:
+    url: "http://beeper:23373/v0/mcp"
+    headers:
+      Authorization: "Bearer ${BEEPER_TOKEN}"
+  # The bridge, for event subscriptions.
+  bridge:
+    url: "http://bridge:8787/mcp"
+    headers:
+      Authorization: "Bearer ${BRIDGE_HERMES_TOKEN}"
+    events: true
+
+platforms:
+  webhook:
+    enabled: true
+    extra:
+      host: "0.0.0.0"
+      port: 8644
+      # The bridge allows this plain-HTTP origin only because dev/bridge-config.json lists it.
+      public_url: "http://hermes:8644"
+_config_version: 54
