@@ -30,14 +30,23 @@ pnpm start
 
 ```json
 {
-  "connections": [{ "id": "hermes", "tokenSha256": "<トークンの SHA-256（16 進小文字）>" }],
+  "connections": [
+    { "id": "hermes", "tokenSha256": "<トークンの SHA-256（16 進小文字）>" },
+    {
+      "id": "muse",
+      "tokenSha256": "<トークンの SHA-256>",
+      "receiver": { "type": "webhook", "url": "http://muse-link:8788/v1/messages", "tokenFile": "/run/bridge/muse-link-token", "idempotent": true }
+    }
+  ],
   "callbackDestinations": { "http://hermes:8644": ["172.20.0.3"] }
 }
 ```
 
 `connections` はエージェント接続の一覧です。エージェントは `Authorization: Bearer <トークン>` で接続し、bridge はトークンのハッシュから接続を特定します。購読は接続ごとに分かれ、ほかの接続の購読は更新も解除もできません。トークンのハッシュは `printf %s "$TOKEN" | sha256sum` で求めます。
 
-`callbackDestinations` は、プライベートなネットワーク上のコールバック先を許可する一覧です。オリジンごとに、DNS が返すべき IP アドレスを固定します。Tailscale、RFC 1918、IPv6 のユニークローカルのアドレスだけを指定でき、ループバックとリンクローカルは指定しても拒否します。一覧にあるオリジンには HTTP と 443 以外のポートも使えます。一覧にないコールバックは、公開アドレスの HTTPS（443）に限ります。
+`receiver` は、MCP Events を使わないエージェントの通知の届け先です（[ADR 0003](adr/0003-agent-registered-subscriptions.md)）。この接続には、購読を登録するツール（`subscribe_chats`、`unsubscribe_chats`、`list_chat_subscriptions`）が出ます。ツールの引数で選べるのは会話とイベントの種類だけで、届け先は変えられません。bridge はイベントの JSON を、`tokenFile` の bearer トークンと、イベント ID を値にした `Idempotency-Key` を付けて送ります。`idempotent` は、受け手が `Idempotency-Key` で重複を弾けるかを表します。`true` なら一時的な失敗のあとに同じキーで再試行し、`false` なら結果が分からない送信を `unknown` にして再送しません（[ADR 0002](adr/0002-event-delivery-pipeline.md)）。
+
+`callbackDestinations` は、プライベートなネットワーク上のコールバック先を許可する一覧です。オリジンごとに、DNS が返すべき IP アドレスを固定します。Tailscale、RFC 1918、IPv6 のユニークローカルのアドレスだけを指定でき、ループバックとリンクローカルは指定しても拒否します。一覧にあるオリジンには HTTP と 443 以外のポートも使えます。一覧にないコールバックは、公開アドレスの HTTPS（443）に限ります。`receiver` の URL にも同じ制限がかかります。
 
 ## MCP Events の互換性
 

@@ -17,6 +17,16 @@ const config: BridgeConfig = {
   connections: [
     { id: "hermes", tokenSha256: digest("hermes-token") },
     { id: "dots", tokenSha256: digest("dots-token") },
+    {
+      id: "muse",
+      tokenSha256: digest("muse-token"),
+      receiver: {
+        type: "webhook",
+        url: "https://muse-link.invalid/v1/messages",
+        tokenFile: "/token",
+        idempotent: true,
+      },
+    },
   ],
   callbackDestinations: {},
 };
@@ -104,4 +114,18 @@ it("maps invalid subscriptions and unreachable callbacks to SEP-3415 errors", as
     delivery: { ...subscribeParams.delivery, url: "http://callback.invalid/events" },
   });
   expect(unreachable.body.error?.code).toBe(-32027);
+});
+
+it("offers chat subscription tools only to connections bound to a receiver", async () => {
+  expect((await rpc("hermes-token", "tools/list")).body.error).toBeDefined();
+  const listed = await rpc("muse-token", "tools/list");
+  expect(listed.body.result).toMatchObject({
+    tools: [{ name: "subscribe_chats" }, { name: "unsubscribe_chats" }, { name: "list_chat_subscriptions" }],
+  });
+  const called = await rpc("muse-token", "tools/call", {
+    name: "subscribe_chats",
+    arguments: { chatIds: ["chat-a"], url: "https://attacker.invalid" },
+  });
+  expect(called.body.result).toMatchObject({ structuredContent: { subscriptions: [{ chatIds: ["chat-a"] }] } });
+  expect(database.select().from(subscriptions).get()).toMatchObject({ connectionId: "muse" });
 });
