@@ -8,7 +8,7 @@ Run Beeper Server, the bridge, and Hermes in a disposable Docker Compose stack, 
 
 - Docker and Nix on x86_64 Linux
 - A Beeper account and another signed-in device, such as a phone
-- A model API key for Hermes
+- A Mistral API key for Hermes. Avoid OAuth logins such as Codex: a second login of the same account makes the provider revoke the everyday Hermes token.
 
 ## Start
 
@@ -24,7 +24,7 @@ Run Beeper Server, the bridge, and Hermes in a disposable Docker Compose stack, 
    dev/setup.sh
    ```
 
-3. Add a model API key to `dev/.env`, then start only Beeper.
+3. Add `MISTRAL_API_KEY` to `dev/.env`, then start only Beeper.
 
    ```sh
    docker compose -f dev/compose.yaml up -d beeper
@@ -54,9 +54,10 @@ Run Beeper Server, the bridge, and Hermes in a disposable Docker Compose stack, 
 | --- | --- |
 | `beeper` | Beeper Server and CLI from nur-packages, built into an image with Nix. Data lives in the `beeper-data` volume. |
 | `bridge` | This repository. It accepts Hermes as the `hermes` connection. |
+| `hermes-tls` | Caddy terminating TLS in front of the Hermes webhook listener. |
 | `hermes` | The official image. It registers the standard Beeper MCP and the bridge MCP (`events: true`) and receives webhooks on port 8644. |
 
-`dev/.state/bridge-config.json` allows the Hermes callback origin `http://hermes:8644` pinned to `172.28.5.10`. It is unreachable from outside the Compose network.
+Hermes subscribes only with an `https://` callback, so `hermes-tls` (Caddy) terminates TLS with its local CA and forwards to port 8644. Only the bridge trusts that root certificate. `dev/.state/bridge-config.json` allows the callback origin `https://hermes-tls` pinned to `172.28.5.11`. It is unreachable from outside the Compose network.
 
 ## Token
 

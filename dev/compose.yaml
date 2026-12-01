@@ -17,8 +17,14 @@ services:
     build:
       context: ..
       dockerfile: dev/bridge.Dockerfile
-    depends_on: [beeper]
+    depends_on:
+      beeper:
+        condition: service_started
+      hermes-tls:
+        condition: service_healthy
     environment:
+      # Trust only the dev Caddy CA in addition to the system store, for the Hermes callback.
+      NODE_EXTRA_CA_CERTS: /run/hermes-tls/caddy/pki/authorities/local/root.crt
       BEEPER_API_URL: http://beeper:23373
       BEEPER_TOKEN: ${BEEPER_TOKEN:?Set BEEPER_TOKEN in dev/.env}
       BEEPER_HOST_ID: dev
@@ -30,9 +36,24 @@ services:
       - bridge-data:/data
       - ./.state/bridge-config.json:/run/bridge/config.json:ro
       - ./.state/credential-key:/run/bridge/credential-key:ro
+      - hermes-tls-data:/run/hermes-tls:ro
     networks:
       dev:
         ipv4_address: 172.28.5.3
+
+  hermes-tls:
+    image: caddy:2.11.9-alpine
+    volumes:
+      - ./hermes-tls.Caddyfile:/etc/caddy/Caddyfile:ro
+      - hermes-tls-data:/data
+    healthcheck:
+      test: ["CMD", "test", "-f", "/data/caddy/pki/authorities/local/root.crt"]
+      interval: 2s
+      retries: 30
+    networks:
+      dev:
+        # dev/.state/bridge-config.json pins the callback origin to this address.
+        ipv4_address: 172.28.5.11
 
   hermes:
     image: nousresearch/hermes-agent:v0.23.5
@@ -48,7 +69,6 @@ services:
       - ./.state/hermes-config.yaml:/opt/data/config.yaml
     networks:
       dev:
-        # dev/bridge-config.json pins the callback origin to this address.
         ipv4_address: 172.28.5.10
 
 networks:
@@ -61,3 +81,4 @@ volumes:
   beeper-data:
   bridge-data:
   hermes-data:
+  hermes-tls-data:

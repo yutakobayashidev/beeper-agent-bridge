@@ -7,17 +7,24 @@ import {
   listMcpEvents,
   subscribeMcpEvent,
   SubscriptionNotFoundError,
+  type ChatIdResolver,
   subscriptionSchema,
   unsubscribeMcpEvent,
 } from "../mcp-events/events";
 import { CallbackEndpointError, type WebhookSender } from "../mcp-events/webhook";
+import { UnknownChatError } from "../beeper/adapter";
 import type { BridgeDatabase } from "../storage/database";
 
 // SEP-3415 declares Events under `extensions`. Clients built on the earlier design sketch read a
 // top-level `events` key, so advertise both. A variable avoids the literal excess-property check.
 const capabilities = { extensions: { "io.modelcontextprotocol/events": {} }, events: {} };
 
-export type McpDependencies = { database: BridgeDatabase; config: BridgeConfig; sender: WebhookSender };
+export type McpDependencies = {
+  database: BridgeDatabase;
+  config: BridgeConfig;
+  sender: WebhookSender;
+  resolveChatIds?: ChatIdResolver;
+};
 
 /** Resolve the agent connection from its bearer token (ADR 0003). */
 export function authenticate(request: Request, config: BridgeConfig) {
@@ -28,7 +35,7 @@ export function authenticate(request: Request, config: BridgeConfig) {
     ?.id;
 }
 
-function serverFor(connectionId: string, { database, config, sender }: McpDependencies) {
+function serverFor(connectionId: string, { database, config, sender, resolveChatIds }: McpDependencies) {
   const server = new Server({ name: "beeper-agent-bridge", version: "0.0.0" }, { capabilities });
   const destinations = config.callbackDestinations;
   server.setRequestHandler("events/list", { params: z.object({ cursor: z.null().optional() }).default({}) }, () =>
@@ -36,18 +43,20 @@ function serverFor(connectionId: string, { database, config, sender }: McpDepend
   );
   server.setRequestHandler("events/subscribe", { params: subscriptionSchema }, async (params) => {
     try {
-      return await subscribeMcpEvent(connectionId, params, database, { sender, destinations });
+      return await subscribeMcpEvent(connectionId, params, database, { sender, destinations, resolveChatIds });
     } catch (error) {
+      if (error instanceof UnknownChatError) throw new ProtocolError(-32602, "Unknown chat in chatIds.");
       if (error instanceof CallbackEndpointError)
         throw new ProtocolError(error.code, "Callback verification failed.", { reason: error.reason });
       if (error instanceof z.ZodError) throw new ProtocolError(-32602, "Invalid event subscription.");
       throw new ProtocolError(-32603, "Could not save event subscription.");
     }
   });
-  server.setRequestHandler("events/unsubscribe", { params: identitySchema }, (params) => {
+  server.setRequestHandler("events/unsubscribe", { params: identitySchema }, async (params) => {
     try {
-      return unsubscribeMcpEvent(connectionId, params, database, { destinations });
+      return await unsubscribeMcpEvent(connectionId, params, database, { destinations, resolveChatIds });
     } catch (error) {
+      if (error instanceof UnknownChatError) throw new ProtocolError(-32602, "Unknown chat in chatIds.");
       if (error instanceof SubscriptionNotFoundError)
         throw new ProtocolError(error.code, error.message, { kind: "subscription" });
       if (error instanceof CallbackEndpointError)

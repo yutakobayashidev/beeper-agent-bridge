@@ -16,8 +16,10 @@ field() { python3 -c 'import json,sys; v=json.load(sys.stdin)["verification"]; p
 
 id=$(api POST /v1/app/setup/verifications '{"purpose":"login"}' | field 'v["id"]')
 echo "Open Beeper on your phone or another signed-in device and accept the verification request."
-until api GET "/v1/app/setup/verifications/$id" | field '"sas.start" in v.get("availableActions", []) or v["state"] in ("cancelled", "error")' | grep -q True; do sleep 3; done
-api POST "/v1/app/setup/verifications/$id/sas/start" >/dev/null
+# The other device may start the emoji comparison itself; only start it when it has not.
+until next=$(api GET "/v1/app/setup/verifications/$id" | field '"start" if "sas.start" in v.get("availableActions", []) else v["state"] if v["state"] in ("sas_ready", "cancelled", "error") else ""') && [[ -n "$next" ]]; do sleep 3; done
+[[ "$next" == start ]] && api POST "/v1/app/setup/verifications/$id/sas/start" >/dev/null
+[[ "$next" =~ ^(cancelled|error)$ ]] && { echo "Verification $next." >&2; exit 1; }
 until emojis=$(api GET "/v1/app/setup/verifications/$id" | field 'v.get("sas", {}).get("emojis", "")') && [[ -n "$emojis" ]]; do sleep 2; done
 echo "Emojis: $emojis"
 read -rp "Do they match the other device? Confirm there, then type yes here: " answer

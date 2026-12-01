@@ -12,7 +12,8 @@ const filtersSchema = z.object({ chatIds: chatIdsSchema }).strict();
 export const identitySchema = z.object({
   name: messageEventName,
   arguments: filtersSchema,
-  delivery: z.object({ mode: z.literal("webhook"), url: z.string().max(4096) }).loose(),
+  // SEP-3415 unsubscribe sends only `delivery.url`; `mode` is accepted when a client includes it.
+  delivery: z.object({ mode: z.literal("webhook").optional(), url: z.string().max(4096) }).loose(),
 });
 export const subscriptionSchema = z.object({
   name: messageEventName,
@@ -49,11 +50,28 @@ const verificationTtlMs = 300_000;
 const maxTtlMs = 7 * 86_400_000;
 const maxAttempts = 8;
 
-type EventsOptions = { now?: number; sender: WebhookSender; destinations?: CallbackDestinations };
+/**
+ * Beeper MCP hands agents short local chat IDs, such as `330`, while messages carry the canonical
+ * ID. Subscriptions store canonical IDs so that matching and the WebSocket filter see one form.
+ */
+export type ChatIdResolver = (chatIds: string[]) => Promise<string[]>;
+const keepChatIds: ChatIdResolver = async (chatIds) => chatIds;
+
+type EventsOptions = {
+  now?: number;
+  sender: WebhookSender;
+  destinations?: CallbackDestinations;
+  resolveChatIds?: ChatIdResolver;
+};
 
 /** The subscription ID covers the connection, so one agent can never refresh or cancel another's. */
-function identity(connectionId: string, input: z.infer<typeof identitySchema>, destinations: CallbackDestinations) {
-  const chatIdsJson = JSON.stringify([...new Set(input.arguments.chatIds)].toSorted());
+function identity(
+  connectionId: string,
+  input: z.infer<typeof identitySchema>,
+  chatIds: string[],
+  destinations: CallbackDestinations,
+) {
+  const chatIdsJson = JSON.stringify([...new Set(chatIds)].toSorted());
   const url = callbackUrl(input.delivery.url, destinations).href;
   return { id: `sub_${hash(JSON.stringify([connectionId, url, input.name, chatIdsJson]))}`, chatIdsJson, url };
 }
@@ -114,7 +132,8 @@ export async function subscribeMcpEvent(
 ) {
   const params = subscriptionSchema.parse(input);
   const destinations = options.destinations ?? {};
-  const { id, chatIdsJson, url } = identity(connectionId, params, destinations);
+  const chatIds = await (options.resolveChatIds ?? keepChatIds)(params.arguments.chatIds);
+  const { id, chatIdsJson, url } = identity(connectionId, params, chatIds, destinations);
   const now = options.now ?? Date.now();
   const old = database.select().from(subscriptions).where(eq(subscriptions.id, id)).get();
   const oldCallback = database.select().from(mcpEventCallbacks).where(eq(mcpEventCallbacks.subscriptionId, id)).get();
@@ -153,13 +172,15 @@ export async function subscribeMcpEvent(
   return { id, refreshBefore: new Date(expiresAt).toISOString(), cursor: null, truncated: false };
 }
 
-export function unsubscribeMcpEvent(
+export async function unsubscribeMcpEvent(
   connectionId: string,
   input: unknown,
   database: BridgeDatabase,
-  options: { now?: number; destinations?: CallbackDestinations } = {},
+  options: { now?: number; destinations?: CallbackDestinations; resolveChatIds?: ChatIdResolver } = {},
 ) {
-  const { id } = identity(connectionId, identitySchema.parse(input), options.destinations ?? {});
+  const params = identitySchema.parse(input);
+  const chatIds = await (options.resolveChatIds ?? keepChatIds)(params.arguments.chatIds);
+  const { id } = identity(connectionId, params, chatIds, options.destinations ?? {});
   const now = options.now ?? Date.now();
   const existing = database.select().from(subscriptions).where(eq(subscriptions.id, id)).get();
   if (!existing || existing.cancelledAt || (existing.expiresAt ?? Infinity) <= now)

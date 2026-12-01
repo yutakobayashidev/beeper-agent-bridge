@@ -1,0 +1,11 @@
+# Terminates TLS in front of the Hermes webhook listener: Hermes only subscribes with an https
+# public_url. The certificate comes from Caddy's local CA, which only the bridge trusts.
+{
+	local_certs
+	skip_install_trust
+}
+
+https://hermes-tls {
+	tls internal
+	reverse_proxy hermes:8644
+}

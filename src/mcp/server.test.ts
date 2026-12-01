@@ -91,7 +91,9 @@ it("lists events and scopes subscriptions to the authenticated connection", asyn
   expect(subscribed.body.result).toMatchObject({ id: expect.stringMatching(/^sub_/), cursor: null });
   expect(database.select().from(subscriptions).get()?.connectionId).toBe("hermes");
   expect((await rpc("dots-token", "events/unsubscribe", subscribeParams)).body.error?.code).toBe(-32023);
-  expect((await rpc("hermes-token", "events/unsubscribe", subscribeParams)).body.result).toEqual({});
+  // SEP-3415 unsubscribe identifies the callback by `delivery.url` alone, as Hermes sends it.
+  const byUrl = { ...subscribeParams, delivery: { url: subscribeParams.delivery.url } };
+  expect((await rpc("hermes-token", "events/unsubscribe", byUrl)).body.result).toEqual({});
 });
 
 it("maps invalid subscriptions and unreachable callbacks to SEP-3415 errors", async () => {

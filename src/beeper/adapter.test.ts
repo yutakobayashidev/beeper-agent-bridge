@@ -1,7 +1,7 @@
 import { createServer, type IncomingMessage, type Server } from "node:http";
 import { afterEach, expect, it, vi } from "vite-plus/test";
 import { WebSocketServer, type RawData, type WebSocket } from "ws";
-import { createBeeperAdapter } from "./adapter";
+import { createBeeperAdapter, UnknownChatError } from "./adapter";
 
 let server: Server | undefined;
 afterEach(async () => {
@@ -52,6 +52,21 @@ it("reads a message page with the token and an opaque cursor", async () => {
   expect(result.items[0]?.text).toBe("Hello");
   expect(requests[0]?.url).toBe("/v1/chats/chat%2Fone/messages?cursor=opaque&direction=before");
   expect(requests[0]?.headers.authorization).toBe("Bearer secret");
+});
+
+it("resolves a local chat ID to the canonical ID and rejects unknown chats", async () => {
+  const { apiUrl } = await listen((request, response) => {
+    if (request.url === "/v1/chats/330") {
+      response.setHeader("content-type", "application/json");
+      response.end(JSON.stringify({ id: "!canonical:beeper.local", localChatID: "330" }));
+    } else {
+      response.statusCode = 404;
+      response.end();
+    }
+  });
+  const adapter = createBeeperAdapter({ apiUrl, token: "secret" });
+  expect(await adapter.resolveChatId("330")).toBe("!canonical:beeper.local");
+  await expect(adapter.resolveChatId("missing")).rejects.toBeInstanceOf(UnknownChatError);
 });
 
 it("reports HTTP failures without the chat ID", async () => {
