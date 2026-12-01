@@ -38,9 +38,9 @@ flowchart LR
 
 | エージェント | 購読の方法 | 配信の経路 |
 | --- | --- | --- |
-| Hermes Agent | MCP Events（`events/subscribe`） | エージェントが登録した署名付きコールバック |
+| Hermes Agent、ChatGPT Dots | MCP Events（`events/subscribe`） | エージェントが登録した署名付きコールバック |
 | Muse | MCP のツール（`subscribe_chats`） | muse-link が Muse のサイドチャットに投稿 |
-| Grok Bot、ChatGPT Dots | MCP のツール（`subscribe_chats`） | 運用者が接続に紐付けた Webhook の受信先 |
+| Grok Bot | MCP のツール（`subscribe_chats`） | 運用者が接続に紐付けた Webhook の受信先 |
 
 エージェントごとの設定とネットワークの到達性は[エージェントとの接続](integrations.md)にあります。
 

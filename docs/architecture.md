@@ -38,9 +38,9 @@ There are two ways to subscribe and three ways to deliver.
 
 | Agent | Subscribes with | Receives through |
 | --- | --- | --- |
-| Hermes Agent | MCP Events (`events/subscribe`) | A signed callback the agent registered |
+| Hermes Agent, ChatGPT Dots | MCP Events (`events/subscribe`) | A signed callback the agent registered |
 | Muse | MCP tools (`subscribe_chats`) | muse-link, which posts to a Muse side chat |
-| Grok Bot, ChatGPT Dots | MCP tools (`subscribe_chats`) | The webhook receiver the operator bound to the connection |
+| Grok Bot | MCP tools (`subscribe_chats`) | The webhook receiver the operator bound to the connection |
 
 See [agent integrations](integrations.md) for per-agent setup and network reachability.
 
