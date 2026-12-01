@@ -73,4 +73,5 @@ The flake provides `packages.x86_64-linux.beeper-agent-bridge`, `packages.x86_64
 
 - The bridge listens on `127.0.0.1:8787` by default and starts after `beeper-server.service`. It creates its encryption key in the state directory on first start.
 - muse-link listens on `127.0.0.1:8788` by default. It creates its bearer token on first start; set the bridge receiver's `tokenFile` to the same path. When unpaired, the log names the device to add in the Muse app.
+- `services.muse-link.prompt` sets the text posted before each event (`MUSE_LINK_PROMPT_FILE`). Leave it unset to use the built-in prompt; see [Muse](integrations.md#muse).
 - The muse-link package uses a certificate bundle without the roots the official SDK rejects, and never reads `/etc/ssl/certs`.

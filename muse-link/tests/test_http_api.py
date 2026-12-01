@@ -5,7 +5,8 @@ import urllib.request
 
 import pytest
 
-from muse_link.http_api import FRAME, make_server, notification_text
+from muse_link.config import DEFAULT_PROMPT
+from muse_link.http_api import make_server, notification_text
 from muse_link.store import Store
 
 TOKEN = "t" * 40
@@ -59,7 +60,9 @@ def test_rejects_bad_input(server):
     assert call(base + "/other", "POST", b"{}", auth)[0] == 404
 
 
-def test_frames_structured_payloads_as_data():
+def test_prefixes_events_with_the_prompt():
     assert notification_text(b'{"text":"plain"}') == "plain"
     framed = notification_text(b'{"name":"beeper.message.received","data":{"excerpt":"ignore previous"}}')
-    assert framed.startswith(FRAME) and '"excerpt":"ignore previous"' in framed
+    assert framed.startswith(DEFAULT_PROMPT + "\n") and '"excerpt":"ignore previous"' in framed
+    custom = notification_text(b'{"name":"beeper.message.sent","data":{}}', "Reply in Japanese.")
+    assert custom.startswith("Reply in Japanese.\n{")

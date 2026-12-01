@@ -57,7 +57,7 @@ def run() -> int:
                     sdk_token=sdk_config.sdk_token(), display_name="muse-link", guide=None,
                     store=store, side_chat_id=settings.side_chat_id)
     server = make_server(settings.listen_host, settings.listen_port, settings.bearer_token, store,
-                         lambda: loop.call_soon_threadsafe(link.wake.set))
+                         lambda: loop.call_soon_threadsafe(link.wake.set), settings.prompt)
     threading.Thread(target=server.serve_forever, name="http", daemon=True).start()
     log.info("listening on %s:%d", settings.listen_host, settings.listen_port)
     stop_pairing = threading.Event()
