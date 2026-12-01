@@ -80,3 +80,5 @@ docker compose -f dev/compose.yaml down -v
 3. ペアリングしていなければ、ログに `MuseGadgetXXXXXX` を追加するよう表示されます。Muse アプリの **設定 > デバイス**で開発者モードをオンにし、**デバイスを追加**からそのデバイスを選びます。Bluetooth を使うのはこの1回だけです。
 
 送信は `POST http://muse-link:8788/v1/messages` に、`Authorization: Bearer <dev/.state/muse-link-token の値>` と `Idempotency-Key` を付けて JSON を送ります。`{"text": "..."}` はそのまま投稿し、それ以外の JSON は外部データとして注記を付けて投稿します。同じ `Idempotency-Key` は7日間、二重に投稿しません。送信を始めたあとに結果が分からなくなった通知は `unknown` になり、自動では再送しません。
+
+bridge には `muse` の接続が設定済みで、その新着は muse-link に届きます。`dev/.state/muse-connection-token` のトークンで bridge の MCP（`http://bridge:8787/mcp`）を呼ぶと、`subscribe_chats` で会話を購読できます。自分宛てメモに自分で送ったメッセージは `beeper.message.sent` なので、試すときは `events` に両方を指定します。
