@@ -1,6 +1,6 @@
-node_modules/
 .direnv/
-result
-*.tsbuildinfo
 .env
+node_modules/
+result*
+*.tsbuildinfo
 .vitest/
