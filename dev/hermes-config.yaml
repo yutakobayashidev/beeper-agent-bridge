@@ -1,4 +1,12 @@
 # Hermes config for the disposable dev environment. Secrets come from dev/.env through ${VAR}.
+# Mistral through its OpenAI-compatible API. An API key avoids sharing an OAuth login with another
+# Hermes: two logins of one OpenAI account share a token family, and OpenAI revokes the older one.
+model:
+  provider: custom
+  base_url: "https://api.mistral.ai/v1"
+  api_key: "${MISTRAL_API_KEY}"
+  default: "mistral-large-latest"
+
 mcp_servers:
   # Standard Beeper MCP, for finding chats and reading context.
   beeper:
@@ -18,6 +26,6 @@ platforms:
     extra:
       host: "0.0.0.0"
       port: 8644
-      # The bridge allows this plain-HTTP origin only because dev/bridge-config.json lists it.
-      public_url: "http://hermes:8644"
+      # Hermes subscribes only with an https public_url; hermes-tls terminates TLS in front of 8644.
+      public_url: "https://hermes-tls"
 _config_version: 54

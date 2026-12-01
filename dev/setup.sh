@@ -16,7 +16,7 @@ digest=$(printf %s "$token" | sha256sum | cut -d' ' -f1)
 cat > .state/bridge-config.json <<JSON
 {
   "connections": [{ "id": "hermes", "tokenSha256": "$digest" }],
-  "callbackDestinations": { "http://hermes:8644": ["172.28.5.10"] }
+  "callbackDestinations": { "https://hermes-tls": ["172.28.5.11"] }
 }
 JSON
 echo "Wrote dev/.state and dev/.env. Fill in BEEPER_TOKEN and a model provider key in dev/.env."

@@ -8,7 +8,7 @@ Beeper Server、bridge、Hermes を Docker Compose で使い捨てで動かし�
 
 - x86_64 Linux の Docker と Nix
 - Beeper のアカウントと、ログイン済みの別端末（スマホなど）
-- Hermes 用のモデルの API キー
+- Hermes 用の Mistral の API キー。Codex などの OAuth ログインは、普段使いの Hermes と同じアカウントだと古いトークンが失効するので使いません
 
 ## 起動
 
@@ -24,7 +24,7 @@ Beeper Server、bridge、Hermes を Docker Compose で使い捨てで動かし�
    dev/setup.sh
    ```
 
-3. `dev/.env` にモデルの API キーを書き、Beeper だけを起動します。
+3. `dev/.env` に `MISTRAL_API_KEY` を書き、Beeper だけを起動します。
 
    ```sh
    docker compose -f dev/compose.yaml up -d beeper
@@ -54,9 +54,10 @@ Beeper Server、bridge、Hermes を Docker Compose で使い捨てで動かし�
 | --- | --- |
 | `beeper` | nur-packages の Beeper Server と CLI を Nix でイメージにしたもの。データは `beeper-data` ボリューム |
 | `bridge` | このリポジトリ。`hermes` という接続名で Hermes を受け付ける |
+| `hermes-tls` | Hermes の Webhook の前で TLS を終端する Caddy |
 | `hermes` | 公式イメージ。Beeper の標準 MCP と bridge の MCP（`events: true`）を登録し、Webhook を 8644 番で受ける |
 
-Hermes のコールバック先 `http://hermes:8644` は、`dev/.state/bridge-config.json` で `172.28.5.10` に固定して許可しています。Compose のネットワークの外からは届きません。
+Hermes は `https://` のコールバック先でしか購読しないため、`hermes-tls`（Caddy）が自前の CA で TLS を終端し、8644 番に転送します。このルート証明書を信頼するのは bridge だけです。コールバック先 `https://hermes-tls` は、`dev/.state/bridge-config.json` で `172.28.5.11` に固定して許可しています。Compose のネットワークの外からは届きません。
 
 ## トークン
 

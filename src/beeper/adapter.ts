@@ -34,6 +34,13 @@ export interface BeeperAdapter {
   watch(this: void, chatIds: string[], onChange: () => void, onClose: () => void): () => void;
 }
 
+/** A chat ID that the Beeper host does not know. Maps to InvalidParams for MCP clients. */
+export class UnknownChatError extends Error {
+  constructor() {
+    super("Unknown Beeper chat.");
+  }
+}
+
 export type BeeperAdapterOptions = {
   /** Desktop API base URL, such as `http://127.0.0.1:23373`. */
   apiUrl?: string;
@@ -44,7 +51,9 @@ export type BeeperAdapterOptions = {
 };
 
 /** Talks to the Desktop API directly: HTTP for messages and the WebSocket for change signals. */
-export function createBeeperAdapter(options: BeeperAdapterOptions = {}): BeeperAdapter {
+export function createBeeperAdapter(
+  options: BeeperAdapterOptions = {},
+): BeeperAdapter & { resolveChatId(this: void, chatId: string): Promise<string> } {
   const apiUrl = new URL(options.apiUrl ?? process.env.BEEPER_API_URL ?? "http://127.0.0.1:23373");
   const token = (options.token ?? process.env.BEEPER_TOKEN ?? "").trim();
   if (!token) throw new Error("Set BEEPER_TOKEN to a Beeper Desktop API token.");
@@ -53,6 +62,23 @@ export function createBeeperAdapter(options: BeeperAdapterOptions = {}): BeeperA
   const headers = { Authorization: `Bearer ${token}` };
   return {
     targetId,
+    /** Accept a local chat ID, such as `330` from Beeper MCP, and return the canonical one. */
+    async resolveChatId(chatId) {
+      const url = new URL(`/v1/chats/${encodeURIComponent(id.parse(chatId))}`, apiUrl);
+      let response: Response;
+      try {
+        response = await request(url, { headers, signal: AbortSignal.timeout(20_000) });
+      } catch {
+        throw new Error("Beeper read failed.");
+      }
+      if (response.status === 404) throw new UnknownChatError();
+      if (!response.ok) throw new Error(`Beeper read failed with HTTP ${response.status}.`);
+      try {
+        return z.object({ id }).parse(await response.json()).id;
+      } catch {
+        throw new Error("Beeper returned an invalid response.");
+      }
+    },
     async readMessages(chatId, cursor, direction = "before") {
       const url = new URL(`/v1/chats/${encodeURIComponent(id.parse(chatId))}/messages`, apiUrl);
       if (cursor) {

@@ -14,8 +14,10 @@ if (!databasePath) throw new Error("BRIDGE_DB_PATH is required.");
 const database = openDatabase(databasePath);
 const sender = createWebhookSender(config.callbackDestinations);
 
+const adapter = createBeeperAdapter();
+const resolveChatIds = (chatIds: string[]) => Promise.all(chatIds.map((chatId) => adapter.resolveChatId(chatId)));
 const stopListener = startBeeperListener({
-  adapter: createBeeperAdapter(),
+  adapter,
   store: createBeeperListenerStore(database),
   getChats: () => listWatchChats(database),
   onError: () => console.error("Beeper reconciliation failed; retrying."),
@@ -30,7 +32,7 @@ const deliveryTimer = setInterval(() => {
 }, 1000);
 
 const [host = "127.0.0.1", port = "8787"] = (process.env.BRIDGE_LISTEN ?? "127.0.0.1:8787").split(/:(?=\d+$)/);
-const server = createHttpServer(createMcpRequestHandler({ database, config, sender }));
+const server = createHttpServer(createMcpRequestHandler({ database, config, sender, resolveChatIds }));
 server.listen(Number(port), host, () => console.log(`beeper-agent-bridge listening on ${host}:${port}`));
 
 async function shutdown() {

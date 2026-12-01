@@ -80,7 +80,7 @@ describe("persistent MCP event subscriptions", () => {
     const hermes = await subscribe("hermes", input);
     const dots = await subscribe("dots", input);
     expect(dots.id).not.toBe(hermes.id);
-    unsubscribeMcpEvent("dots", input, database, { now });
+    await unsubscribeMcpEvent("dots", input, database, { now });
     enqueue();
     expect(
       database
@@ -89,6 +89,26 @@ describe("persistent MCP event subscriptions", () => {
         .all()
         .map((row) => row.subscriptionId),
     ).toEqual([hermes.id]);
+  });
+  it("stores canonical chat IDs so local IDs from Beeper MCP match messages", async () => {
+    const canonical: Record<string, string> = {
+      "330": "!canonical-a:beeper.local",
+      "chat-b": "!canonical-b:beeper.local",
+    };
+    const resolveChatIds = async (chatIds: string[]) => chatIds.map((chatId) => canonical[chatId] ?? chatId);
+    const local = { ...input, arguments: { chatIds: ["330", "chat-b"] } };
+    const subscribed = await subscribeMcpEvent("hermes", local, database, { now, sender: verify, resolveChatIds });
+    const byCanonical = await subscribeMcpEvent(
+      "hermes",
+      { ...input, arguments: { chatIds: ["!canonical-a:beeper.local", "!canonical-b:beeper.local"] } },
+      database,
+      { now, sender: vi.fn<WebhookSender>(), resolveChatIds },
+    );
+    expect(byCanonical.id).toBe(subscribed.id);
+    enqueue({ chatId: "!canonical-a:beeper.local" });
+    expect(database.select().from(deliveries).all()).toHaveLength(1);
+    await unsubscribeMcpEvent("hermes", local, database, { now, resolveChatIds });
+    expect(listWatchChats(database, now)).toEqual([]);
   });
   it("rejects invalid verification without activating a subscription", async () => {
     await expect(
@@ -100,7 +120,7 @@ describe("persistent MCP event subscriptions", () => {
     await subscribe("hermes", { ...input, ttlMs: 1000 });
     enqueue();
     expect(listWatchChats(database, now + 1001)).toEqual([]);
-    unsubscribeMcpEvent("hermes", input, database, { now });
+    await unsubscribeMcpEvent("hermes", input, database, { now });
     expect(
       database
         .select()
@@ -110,13 +130,9 @@ describe("persistent MCP event subscriptions", () => {
     ).toEqual(["cancelled"]);
   });
   it("reports NotFound when unsubscribing without a matching subscription", async () => {
-    expect(() => unsubscribeMcpEvent("hermes", input, database, { now })).toThrow(
-      expect.objectContaining({ code: -32023 }),
-    );
+    await expect(unsubscribeMcpEvent("hermes", input, database, { now })).rejects.toMatchObject({ code: -32023 });
     await subscribe("hermes", input);
-    expect(() => unsubscribeMcpEvent("dots", input, database, { now })).toThrow(
-      expect.objectContaining({ code: -32023 }),
-    );
+    await expect(unsubscribeMcpEvent("dots", input, database, { now })).rejects.toMatchObject({ code: -32023 });
   });
   it("deduplicates message replay, excludes other chats, retries stable IDs and rotates signatures", async () => {
     await subscribe("hermes", input);
@@ -243,9 +259,9 @@ it("requires a separate outgoing subscription and preserves incoming subscriptio
   expect(rows).toHaveLength(2);
   expect(rows.find((row) => row.subscriptionId === sent.id)?.body).toContain('"name":"beeper.message.sent"');
   expect(rows.find((row) => row.subscriptionId === received.id)?.body).toContain('"name":"beeper.message.received"');
-  unsubscribeMcpEvent("hermes", input, database, { now: now + 11 });
+  await unsubscribeMcpEvent("hermes", input, database, { now: now + 11 });
   expect(listWatchChats(database, now + 11)).toEqual([{ chatId: "chat-a", startedAt: iso(now + 10) }]);
-  unsubscribeMcpEvent("hermes", sentInput, database, { now: now + 11 });
+  await unsubscribeMcpEvent("hermes", sentInput, database, { now: now + 11 });
   expect(listWatchChats(database, now + 11)).toEqual([]);
 });
 

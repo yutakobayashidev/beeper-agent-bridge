@@ -17,7 +17,7 @@ Beeper の新着で常駐エージェントを動かすため、MCP Events に�
 | Grok Bot | routine に Webhook トリガーを設定すると、発行された URL に bearer キー付きで POST できる。JSON 本文は routine へ渡り、HTTP 200 は実行開始の受付を示す。MCP Events には未対応で、公式資料ではベータ後の予定とされている。Tailscale 連携では tailnet のデバイスとして参加し、Bot のコンピューターから tailnet 上のホストへ接続できる。 | 運用者が routine を登録する。Tailnet 内の bridge から発行先へ外向きに送るため、Grok Bot を tailnet に参加させる必要はない。Routine が Beeper MCP で文脈を取得する場合だけ Tailscale 連携を使う。冪等キーによる重複排除の保証は資料で確認できていない。 [公式の routine ガイド](https://docs.x.ai/grok-bot/skills-routines-and-automations) · [MCP 対応表](https://docs.x.ai/grok-bot/mcp) · [Tailscale プラグイン](https://github.com/cursor/plugins/blob/main/third_party/tailscale/README.md) |
 | Muse | 公開 Gadget SDK には、認可済み Gadget からサイドチャットへメッセージを送る経路がある。MuseKnock はその経路に Webhook をつなげた事例。カスタム MCP コネクター自体が外部イベントで Muse を起動できるという根拠は確認できていない。Tailscale 連携の Muse は tailnet のノードになるが、接続は Muse 側から始めるものに限られる。Tailnet 上の MCP サーバーをカスタムコネクターとして登録し、ツールを呼べることは実機で確認済み。 | MCP Events は使わない。Muse が購読を登録する仕組みがなく、tailnet 上の bridge から Muse のノードへ接続することもできない。Tailnet 内の独自 receiver から認可済み Gadget の経路を検証する。MuseKnock はリバースエンジニアリングで挙動を調べる際の資料として扱う。 [Gadget SDK](https://github.com/facebookincubator/muse-gadget-sdk) · [MuseKnock 技術記事](https://zenn.dev/codehex/articles/33bc6ee330b880) · [Muse と Tailscale](https://tailscale.com/blog/meta-muse-ai-agent-tailscale) |
 
-表はドキュメントから確認した契約。実アカウントでの接続、Gadget からの通知による実行開始、ホスト型コネクターから Tailnet への到達性は未検証。Tailnet の HTTPS 公開は、そのネットワークへ到達できるクライアントに限る。
+表はドキュメントから確認した契約。Hermes は開発環境で、購読から配信、実行開始まで実機で確認した（2026-12-01、v0.23.5）。購読には `https://` の `public_url` と、存在する `deliver` 先（`log` など）が必要で、解除は `delivery.url` だけで送られる。Beeper MCP が返す会話 ID は短いローカル ID なので、bridge が正式な ID に解決する。実アカウントでの接続、Gadget からの通知による実行開始、ホスト型コネクターから Tailnet への到達性は未検証。Tailnet の HTTPS 公開は、そのネットワークへ到達できるクライアントに限る。
 
 ## 比較した構成
 
