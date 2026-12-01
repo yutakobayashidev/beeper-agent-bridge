@@ -7,7 +7,7 @@ import { deliveries, subscriptions } from "../storage/schema";
 export const messageEventName = z.enum(["beeper.message.received", "beeper.message.sent"]);
 export type MessageEventName = z.infer<typeof messageEventName>;
 export const chatIdsSchema = z.array(z.string().min(1).max(512)).min(1).max(50);
-const messageEventData = z
+export const messageEventData = z
   .object({
     targetId: z.string(),
     accountId: z.string(),
