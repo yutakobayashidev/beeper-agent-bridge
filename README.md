@@ -12,7 +12,6 @@ This repository currently contains setup guides and examples. The event bridge i
 | --- | --- | --- |
 | Beeper Desktop | A signed-in desktop can stay online and you can approve OAuth in its UI. | [Desktop setup](docs/beeper-hosts.md#beeper-desktop) |
 | Beeper Server | You want a native headless service with persistent state. | [Server setup](docs/beeper-hosts.md#beeper-server) · [Nix example](examples/nix/beeper-server.nix) |
-| BeeperBox | You want Docker and can use noVNC for initial sign-in. | [BeeperBox setup](docs/beeper-hosts.md#beeperbox) · [Docker example](examples/docker/compose.yaml) |
 
 ## Route events to an agent
 

@@ -10,7 +10,6 @@
 | --- | --- | --- |
 | Beeper Desktop | ログイン済みの Desktop を常時起動し、画面で OAuth を承認できる | [Desktop](beeper-hosts.md#beeper-desktop) |
 | Beeper Server | GUI のない環境で、状態を保存しながら常駐サービスとして動かしたい | [Server](beeper-hosts.md#beeper-server) · [Nix 構成例](../../examples/nix/beeper-server.nix) |
-| BeeperBox | Docker で動かし、初回ログインに noVNC を使える | [BeeperBox](beeper-hosts.md#beeperbox) · [Docker 構成例](../../examples/docker/compose.yaml) |
 
 ## イベントを受け取る流れ
 
