@@ -1,10 +1,10 @@
 {
   description = "A Nix-flake-based Node.js development environment";
 
-  inputs.nixpkgs.url = "https://flakehub.com/f/NixOS/nixpkgs/0.1"; # unstable Nixpkgs
+  inputs.nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
 
   outputs =
-    inputs:
+    { nixpkgs, ... }:
 
     let
       supportedSystems = [
@@ -12,40 +12,28 @@
         "aarch64-linux"
         "aarch64-darwin"
       ];
-
       forEachSupportedSystem =
-        f:
-        inputs.nixpkgs.lib.genAttrs supportedSystems (
-          system:
-          f {
-            inherit system;
-            pkgs = import inputs.nixpkgs {
-              inherit system;
-              overlays = [ inputs.self.overlays.default ];
-            };
-          }
-        );
+        f: nixpkgs.lib.genAttrs supportedSystems (system: f system nixpkgs.legacyPackages.${system});
     in
     {
-      overlays.default = final: prev: rec {
-        nodejs = prev.nodejs;
-        yarn = (prev.yarn.override { inherit nodejs; });
-      };
-
       devShells = forEachSupportedSystem (
-        { pkgs, system }:
+        system: pkgs:
+        let
+          corepackShims = pkgs.runCommand "corepack-shims" { nativeBuildInputs = [ pkgs.nodejs ]; } ''
+            mkdir -p $out/bin
+            corepack enable --install-directory $out/bin
+          '';
+        in
         {
           default = pkgs.mkShellNoCC {
-            packages = with pkgs; [
-              nodejs
-              pnpm
-              yarn
-              inputs.self.formatter.${system}
+            packages = [
+              pkgs.nodejs
+              corepackShims
             ];
           };
         }
       );
 
-      formatter = forEachSupportedSystem ({ pkgs, ... }: pkgs.nixfmt-tree);
+      formatter = forEachSupportedSystem (_: pkgs: pkgs.nixfmt-tree);
     };
 }

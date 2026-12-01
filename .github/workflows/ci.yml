@@ -25,6 +25,21 @@ jobs:
             access-tokens = github.com=${{ github.token }}
       - run: nix flake check
 
+  node:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: $/.github/actions/setup-node
+      - run: pnpm typecheck
+      - run: pnpm lint
+      - run: pnpm fmt:check
+      - run: pnpm test
+
   gha-lint:
     permissions:
       contents: read
@@ -33,7 +48,7 @@ jobs:
   # Add every new job to needs.
   ci-gate:
     if: always()
-    needs: [flake-check, gha-lint]
+    needs: [flake-check, node, gha-lint]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions: {}
