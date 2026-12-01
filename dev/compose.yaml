@@ -36,6 +36,7 @@ services:
       - bridge-data:/data
       - ./.state/bridge-config.json:/run/bridge/config.json:ro
       - ./.state/credential-key:/run/bridge/credential-key:ro
+      - ./.state/muse-link-token:/run/bridge/muse-link-token:ro
       - hermes-tls-data:/run/hermes-tls:ro
     networks:
       dev:
