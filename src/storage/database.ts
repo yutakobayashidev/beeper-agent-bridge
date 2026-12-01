@@ -5,7 +5,8 @@ import { drizzle } from "drizzle-orm/better-sqlite3";
 import { migrate } from "drizzle-orm/better-sqlite3/migrator";
 import * as schema from "./schema";
 
-const migrationsFolder = join(import.meta.dirname, "../../drizzle");
+// The packaged build sets BRIDGE_MIGRATIONS_DIR; from the source tree the folder sits two levels up.
+const migrationsFolder = process.env.BRIDGE_MIGRATIONS_DIR ?? join(import.meta.dirname, "../../drizzle");
 
 export function openDatabase(path: string) {
   if (path !== ":memory:" && !isAbsolute(path)) throw new Error("BRIDGE_DB_PATH must be an absolute path.");
