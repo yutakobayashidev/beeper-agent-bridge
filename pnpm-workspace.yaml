@@ -1,0 +1,25 @@
+saveExact: true
+pmOnFail: error
+minimumReleaseAge: 4320
+catalogMode: strict
+cleanupUnusedCatalogs: true
+allowBuilds:
+  esbuild: true
+catalog:
+  "@types/node": 26.2.0
+  typescript: 5.9.3
+  vite: npm:@voidzero-dev/vite-plus-core@8.3.8001
+  vite-plus: 1.8.0
+overrides:
+  vite@*: "catalog:"
+minimumReleaseAgeExclude:
+  - vite-plus
+  - "@voidzero-dev/*"
+  - oxlint
+  - "@oxlint/*"
+  - tsrs
+  - "@tsrs/*"
+  - oxfmt
+  - "@oxfmt/*"
+  - vitest
+  - "@vitest/*"

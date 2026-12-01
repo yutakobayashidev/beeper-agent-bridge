@@ -1,0 +1,15 @@
+name: Setup Node
+description: Set up Node.js and install pnpm dependencies
+
+runs:
+  using: composite
+  steps:
+    - uses: pnpm/action-setup@v6.0.10 # zizmor: ignore[unpinned-uses] -- pinned by actions.lock through the $/ caller
+    - uses: actions/setup-node@v7.0.0 # zizmor: ignore[unpinned-uses] -- pinned by actions.lock through the $/ caller
+      with:
+        node-version-file: .node-version
+        cache: pnpm
+    - run: npm run setup
+      shell: bash
+    - run: pnpm i --frozen-lockfile && pnpm rebuild
+      shell: bash
