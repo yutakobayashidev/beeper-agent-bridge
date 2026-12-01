@@ -16,7 +16,10 @@ A conversation on a **Beeper Host** selected by at least one active **Subscripti
 An observation that a message was received or sent in a **Monitored Chat**.
 
 **Subscription**:
-A request to deliver selected kinds of **Message Event** for specified conversations to a **Receiver**.
+A request, registered by an agent, to deliver selected kinds of **Message Event** for specified conversations to a **Receiver**.
+
+**Agent Connection**:
+An agent's authenticated access to the bridge. For agents without MCP Events, the operator binds each **Agent Connection** to one **Receiver**.
 
 **Receiver**:
 The endpoint that accepts a **Delivery** for an agent or automation.

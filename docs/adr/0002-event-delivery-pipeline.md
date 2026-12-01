@@ -6,7 +6,7 @@ status: proposed
 
 [日本語](../ja/adr/0002-event-delivery-pipeline.md)
 
-The bridge owns Beeper monitoring and durable delivery to support the trigger paths in [ADR 0001](0001-agent-trigger-interfaces.md). Event ingestion, subscription matching, and delivery records live in one place. MCP Events and operator-configured receivers share this pipeline.
+The bridge owns Beeper monitoring and durable delivery to support the trigger paths in [ADR 0001](0001-agent-trigger-interfaces.md). Event ingestion, subscription matching, and delivery records live in one place. MCP Events receivers and other receivers share this pipeline. [ADR 0003](0003-agent-registered-subscriptions.md) covers how subscriptions are registered.
 
 ## Bridge scope
 

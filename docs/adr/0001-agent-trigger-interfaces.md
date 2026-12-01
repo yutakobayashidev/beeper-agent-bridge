@@ -6,7 +6,7 @@ status: proposed
 
 [日本語](../ja/adr/0001-agent-trigger-interfaces.md)
 
-Support both client-managed MCP Events subscriptions and operator-configured triggers. Share the event and delivery records, and let each delivery adapter handle the destination's credentials, payload, and acknowledgement.
+Support both MCP Events and trigger paths for agents without MCP Events. Share the event and delivery records, and let each delivery adapter handle the destination's credentials, payload, and acknowledgement.
 
 ## Interface survey (December 1, 2026)
 
