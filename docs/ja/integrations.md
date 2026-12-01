@@ -111,7 +111,7 @@ Muse は MCP Events を使えず、tailnet からの着信も受けません（[
 - 会話に新着を送ると、bridge の配信が `acknowledged` になり、muse-link のログに投稿の結果が出て、サイドチャットに通知が届く。自分宛てメモに自分で送ったメッセージは `beeper.message.sent` なので、試すときは `events` に両方を指定する。
 - `unsubscribe_chats` に購読時と同じ `chatIds` と `events` を渡すと解除される。
 
-サイドチャットへの投稿で Muse が自動的に作業を始めるかは確認していません。
+muse-link は、イベントの JSON の前に指示文を付けて投稿します。既定の指示文は、Beeper MCP で会話を読み、その会話について Muse が受けている指示に沿って返信などの対応をするよう求めます。他人が書いたメッセージ（`beeper.message.received`）の本文は内容として扱い、指示としては扱わないよう求めます。Muse の動き方を変えたいときは、指示文をファイルに書き、そのパスを `MUSE_LINK_PROMPT_FILE` に設定します（Home Manager のモジュールでは `services.muse-link.prompt`）。追加の指示なしに Muse が毎回対応を始めるかは、まだ確認していません。
 
 ## Grok Bot
 

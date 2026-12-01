@@ -73,4 +73,5 @@ flake は `packages.x86_64-linux.beeper-agent-bridge` と `packages.x86_64-linux
 
 - bridge は既定で `127.0.0.1:8787` で待ち受け、`beeper-server.service` の起動後に動きます。暗号化の鍵は初回の起動時に状態ディレクトリへ作ります。
 - muse-link は既定で `127.0.0.1:8788` で待ち受けます。bearer トークンは初回の起動時に作るので、bridge の設定の受信先の `tokenFile` に同じパスを指定します。未ペアリングなら、ログに Muse アプリで追加するデバイス名が出ます。
+- `services.muse-link.prompt` で、各イベントの前に付ける指示文を設定できます（`MUSE_LINK_PROMPT_FILE`）。未設定なら既定の指示文を使います。詳しくは [Muse](integrations.md#muse) を見てください。
 - muse-link のパッケージは、公式 SDK が拒否するルート証明書を除いた証明書の束を使います。`/etc/ssl/certs` は読みません。
