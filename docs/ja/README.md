@@ -19,3 +19,5 @@
 3. Bridge が Beeper の WebSocket で会話を監視し、該当するイベントを届けます。エージェントは必要に応じて Beeper MCP から前後の会話を取得します。
 
 [エージェントとの接続](integrations.md) · [イベントの挙動](events.md) · [用語集](glossary.md)
+
+[起動経路の調査](adr/0001-agent-trigger-interfaces.md) · [配信の設計](adr/0002-event-delivery-pipeline.md)

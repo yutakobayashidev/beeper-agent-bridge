@@ -2,7 +2,7 @@
 
 [日本語トップ](README.md) · [English](../events.md)
 
-Ori の Beeper listener と MCP Events の挙動を移植する予定です。Bridge は購読、再接続時に使うチェックポイント、配信待ちのイベントを独立して保存します。Activity のイベントや返信案は Ori が管理します。
+Bridge は購読、再接続時に使うチェックポイント、配信待ちのイベントを独自に保存します。返信の送信はエージェントが標準 Beeper MCP で行います。
 
 各購読は、接続先の Beeper で監視する `chatIds` を指定します。Bridge は有効な購読を集約して会話を監視し、条件に合う受信先へイベントを配信します。
 
@@ -20,4 +20,4 @@ MCP Events ではイベント一覧、購読、更新、解除を提供し、署
 3. 切断中の新着が再接続後に同じイベント ID で補完され、購読前のメッセージで起動しないことを確認します。
 4. エージェントが会話に返信しても、受信のみの購読が反応しないことを確認します。
 
-[Ori のイベント仕様](https://github.com/yutakobayashidev/ori/blob/main/docs/beeper-mcp-events.md)
+[配信の設計](adr/0002-event-delivery-pipeline.md)

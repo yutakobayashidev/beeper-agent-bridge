@@ -2,7 +2,7 @@
 
 [日本語](ja/events.md)
 
-The planned implementation extracts the Beeper listener and MCP Events behavior from Ori. The bridge needs its own subscription, checkpoint, and delivery storage. Ori's activity events and reply-draft state belong to Ori.
+The bridge stores its own subscriptions, checkpoints, and pending deliveries. Sending replies is left to agents through standard Beeper MCP.
 
 Each subscription selects specific `chatIds` on the configured Beeper host. The bridge watches the union of chats across active subscriptions and dispatches each event only to matching receivers.
 
@@ -20,4 +20,4 @@ MCP Events provides discovery, subscribe, refresh, and unsubscribe, with signed 
 3. Interrupt the connection, then reconnect. A missed new message should be delivered with its stable ID. An existing message from before the subscription should never start a run.
 4. Have an agent reply to the watched chat. An incoming-only subscription should stay quiet for that reply.
 
-[Ori event contract](https://github.com/yutakobayashidev/ori/blob/main/docs/beeper-mcp-events.md)
+[Delivery design](adr/0002-event-delivery-pipeline.md)

@@ -23,3 +23,11 @@ The endpoint that accepts a **Delivery** for an agent or automation.
 
 **Delivery**:
 The transfer of one **Message Event** to the **Receiver** of one **Subscription**.
+
+**Acknowledgement**:
+A **Receiver**'s response that it accepted a **Delivery**. It says nothing about whether the agent finished its work.
+_Avoid_: Completion, success
+
+**Unknown Outcome**:
+The state of a **Delivery** that was sent but whose **Acknowledgement** cannot be determined.
+_Avoid_: Failure, timeout

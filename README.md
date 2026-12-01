@@ -21,3 +21,5 @@ This repository currently contains setup guides and examples. The event bridge i
 3. The bridge observes the selected conversation over Beeper's WebSocket and sends the event to the subscriber. The agent can fetch the conversation from Beeper when it needs more context.
 
 See [agent integrations and network access](docs/integrations.md), [event behavior](docs/events.md), and the [glossary](GLOSSARY.md).
+
+[Architecture decisions](docs/adr/0001-agent-trigger-interfaces.md) · [Event delivery](docs/adr/0002-event-delivery-pipeline.md)
