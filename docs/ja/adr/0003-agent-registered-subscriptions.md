@@ -8,7 +8,7 @@ status: proposed
 
 購読はどのエージェントでも、エージェント自身が bridge の MCP に登録する。エージェントは標準 Beeper MCP で会話を調べ、監視したい `chatId` を bridge に渡す。MCP Events に対応するエージェントは `events/subscribe` を使い、対応しないエージェントには購読登録用のツールを提供する。Dots は Secure MCP Tunnel、Grok Bot は Tailscale プラグイン、Muse は Tailscale 連携とカスタムコネクターで、tailnet 上の bridge の MCP に接続できる。Hermes は自身の環境から直接接続する。
 
-MCP Events を使わないエージェントでは、受信先を購読の引数で指定させない。運用者がエージェント接続ごとに受信先（Grok の routine URL とキー、Muse の Gadget）を紐付け、bridge は購読を登録した接続から受信先を決める。購読登録のツールが受け取るのは `chatIds` とイベント種別だけにする。MCP Events のコールバック先は仕様上クライアントが指定するため、[ADR 0002](0002-event-delivery-pipeline.md) の宛先検証で守る。
+MCP Events を使わないエージェントでは、受信先を購読の引数で指定させない。運用者がエージェント接続ごとに受信先（Grok Bot の routine URL とキー、Muse の Gadget）を紐付け、bridge は購読を登録した接続から受信先を決める。購読登録のツールが受け取るのは `chatIds` とイベント種別だけにする。MCP Events のコールバック先は仕様上クライアントが指定するため、[ADR 0002](0002-event-delivery-pipeline.md) の宛先検証で守る。
 
 ## 検討した案
 

@@ -21,4 +21,4 @@ These are findings from documentation. Hermes was verified end to end in the dev
 
 ## Alternatives
 
-An MCP Events-only design centralizes subscription management but leaves Grok routine triggers and Muse Gadget delivery without a matching interface. Implementing a listener per service duplicates reconnect, deduplication, and unsubscribe behavior for the same chat. A shared listener and destination-specific adapters keep those behaviors consistent. Delivery acknowledgement and agent completion are separate facts.
+An MCP Events-only design centralizes subscription management but leaves Grok Bot routine triggers and Muse Gadget delivery without a matching interface. Implementing a listener per service duplicates reconnect, deduplication, and unsubscribe behavior for the same chat. A shared listener and destination-specific adapters keep those behaviors consistent. Delivery acknowledgement and agent completion are separate facts.

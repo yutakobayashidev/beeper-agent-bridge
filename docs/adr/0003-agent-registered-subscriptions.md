@@ -8,7 +8,7 @@ status: proposed
 
 Every agent registers its own subscriptions through the bridge's MCP. The agent explores conversations with standard Beeper MCP and passes the `chatId` values it wants watched to the bridge. Agents that support MCP Events use `events/subscribe`. Agents without MCP Events get a tool for registering subscriptions. Dots reaches the bridge's MCP on the tailnet through Secure MCP Tunnel, Grok Bot through its Tailscale plugin, and Muse through its Tailscale integration and a custom connector. Hermes connects directly from its own environment.
 
-For agents without MCP Events, subscription arguments cannot specify the receiver. The operator binds a receiver to each agent connection (a Grok routine URL and key, or a Muse Gadget), and the bridge selects the receiver from the connection that registered the subscription. The registration tool accepts only `chatIds` and event types. MCP Events callbacks are client-specified by the protocol, so the destination checks in [ADR 0002](0002-event-delivery-pipeline.md) protect them.
+For agents without MCP Events, subscription arguments cannot specify the receiver. The operator binds a receiver to each agent connection (a Grok Bot routine URL and key, or a Muse Gadget), and the bridge selects the receiver from the connection that registered the subscription. The registration tool accepts only `chatIds` and event types. MCP Events callbacks are client-specified by the protocol, so the destination checks in [ADR 0002](0002-event-delivery-pipeline.md) protect them.
 
 ## Considered options
 
