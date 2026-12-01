@@ -2,9 +2,9 @@
 
 [日本語](docs/ja/README.md)
 
-Trigger AI agents and automations when new messages arrive in selected Beeper chats. Use Beeper's built-in MCP to find a chat, then subscribe to its message events for delivery to Dots, Hermes Agent, or a Muse integration.
+Trigger AI agents and automations when new messages arrive in selected Beeper chats. Use Beeper's built-in MCP to find a chat, then subscribe to its message events for delivery to Hermes Agent, Muse, Grok Bot, or ChatGPT Dots.
 
-The bridge subscribes and delivers through MCP Events. Delivery to agents without MCP Events is planned.
+Agents with MCP Events subscribe through it. Agents without MCP Events subscribe through MCP tools, and the bridge posts to a webhook receiver the operator binds to their connection. The Hermes Agent and Muse paths are verified end to end; Grok Bot and ChatGPT Dots are not yet. See [agent integrations](docs/integrations.md).
 
 ## Choose a Beeper host
 

@@ -11,7 +11,7 @@ Each subscription selects specific `chatIds` on the configured Beeper host. The 
 - An existing chat history establishes where monitoring begins. A reconnect reconciles messages since the saved checkpoint. Persist queued events before advancing the checkpoint.
 - Repeated delivery attempts use the same event ID. A receiver can deduplicate on that ID before starting work. Expired or cancelled subscriptions stop receiving deliveries.
 
-MCP Events provides discovery, subscribe, refresh, and unsubscribe, with signed callback verification and delivery. A configured Webhook can use the same chat selection for receivers with their own trigger API. Its registration interface and payload format are open design details. Send only the fields each receiver needs, and let the agent look up additional context through Beeper.
+MCP Events provides discovery, subscribe, refresh, and unsubscribe, with signed callback verification and delivery. Agents without MCP Events register the same chat selection through the subscription tools, and the bridge posts the event JSON to the webhook receiver bound to their connection. It is the MCP Events delivery body without `cursor` ([agent integrations](integrations.md#grok-bot)). The event carries an excerpt of at most 1000 characters; the agent reads further context through Beeper.
 
 ## Check the boundaries
 

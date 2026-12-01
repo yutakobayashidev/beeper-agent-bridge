@@ -2,7 +2,7 @@
 
 [English](../../README.md)
 
-選んだ Beeper の会話に新着メッセージが届いたら、Webhook で AI エージェントや自動処理を起動するプロジェクトです。Bridge は MCP Events での購読と配信に対応しています。MCP Events に対応しないエージェント向けの配信は実装予定です。
+選んだ Beeper の会話に新着メッセージが届いたら、Webhook で AI エージェントや自動処理を起動するプロジェクトです。MCP Events に対応するエージェントはそれで購読します。対応しないエージェントは MCP のツールで購読し、bridge は運用者が接続ごとに紐付けた Webhook の受信先へ配信します。Hermes Agent と Muse は実機で配信まで確認済みで、Grok Bot と ChatGPT Dots は未検証です。手順は[エージェントとの接続](integrations.md)にあります。
 
 ## Beeper の導入方式
 
