@@ -107,11 +107,21 @@ function listedAddress(url: URL, address: string, destinations: CallbackDestinat
 }
 type WebhookResponse = { status: number; body: string };
 export type WebhookSender = (url: string, body: string, headers: Record<string, string>) => Promise<WebhookResponse>;
-/** DNS is checked for every connection and the chosen address is pinned; TLS still verifies the hostname. */
-export function createWebhookSender(destinations: CallbackDestinations = {}): WebhookSender {
+/**
+ * DNS is checked for every connection and the chosen address is pinned; TLS still verifies the hostname.
+ * `operatorUrls` are receiver URLs from the operator configuration, matched exactly. They skip the
+ * destination rules, which guard client-supplied callbacks, so a receiver may sit on loopback.
+ */
+export function createWebhookSender(
+  destinations: CallbackDestinations = {},
+  options: { operatorUrls?: Iterable<string> } = {},
+): WebhookSender {
+  const operatorUrls = new Set(options.operatorUrls ?? []);
   return async (value, body, headers) => {
     if (Buffer.byteLength(body, "utf8") > 262_144) throw new CallbackEndpointError("payload_too_large");
-    const url = callbackUrl(value, destinations);
+    const trusted = operatorUrls.has(value);
+    const url = trusted ? new URL(value) : callbackUrl(value, destinations);
+    if (!["https:", "http:"].includes(url.protocol)) throw new CallbackEndpointError("invalid_url");
     const host = url.hostname.replace(/^\[|\]$/g, "");
     const addresses = isIP(host)
       ? [{ address: host, family: isIP(host) }]
@@ -123,7 +133,8 @@ export function createWebhookSender(destinations: CallbackDestinations = {}): We
         });
     if (
       !addresses.length ||
-      addresses.some(({ address }) => !isPublicAddress(address) && !listedAddress(url, address, destinations))
+      (!trusted &&
+        addresses.some(({ address }) => !isPublicAddress(address) && !listedAddress(url, address, destinations)))
     )
       throw new CallbackEndpointError("invalid_address");
     const destination = addresses[0];

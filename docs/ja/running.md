@@ -46,8 +46,31 @@ pnpm start
 
 `receiver` は、MCP Events を使わないエージェントの通知の届け先です（[ADR 0003](adr/0003-agent-registered-subscriptions.md)）。この接続には、購読を登録するツール（`subscribe_chats`、`unsubscribe_chats`、`list_chat_subscriptions`）が出ます。ツールの引数で選べるのは会話とイベントの種類だけで、届け先は変えられません。bridge はイベントの JSON を、`tokenFile` の bearer トークンと、イベント ID を値にした `Idempotency-Key` を付けて送ります。`idempotent` は、受け手が `Idempotency-Key` で重複を弾けるかを表します。`true` なら一時的な失敗のあとに同じキーで再試行し、`false` なら結果が分からない送信を `unknown` にして再送しません（[ADR 0002](adr/0002-event-delivery-pipeline.md)）。
 
-`callbackDestinations` は、プライベートなネットワーク上のコールバック先を許可する一覧です。オリジンごとに、DNS が返すべき IP アドレスを固定します。Tailscale、RFC 1918、IPv6 のユニークローカルのアドレスだけを指定でき、ループバックとリンクローカルは指定しても拒否します。一覧にあるオリジンには HTTP と 443 以外のポートも使えます。一覧にないコールバックは、公開アドレスの HTTPS（443）に限ります。`receiver` の URL にも同じ制限がかかります。
+`callbackDestinations` は、プライベートなネットワーク上のコールバック先を許可する一覧です。オリジンごとに、DNS が返すべき IP アドレスを固定します。Tailscale、RFC 1918、IPv6 のユニークローカルのアドレスだけを指定でき、ループバックとリンクローカルは指定しても拒否します。一覧にあるオリジンには HTTP と 443 以外のポートも使えます。一覧にないコールバックは、公開アドレスの HTTPS（443）に限ります。`receiver` の URL は運用者が書く宛先なので、この制限の対象外です。同じホストのループバック（`http://127.0.0.1:8788/...` など）にも送れます。
 
 ## MCP Events の互換性
 
 Bridge は SEP-3415 の `io.modelcontextprotocol/events` 拡張として対応を表明し、試作仕様を読むクライアント向けにトップレベルの `events` も併記します。エラーコードは SEP-3415 の番号（解除対象がない場合は `-32023`、コールバックの検証失敗は `-32027`）を使います。履歴の再生には対応しないため、配信と購読の応答の `cursor` は常に `null` です。
+
+## Nix と Home Manager で動かす
+
+flake は `packages.x86_64-linux.beeper-agent-bridge` と `packages.x86_64-linux.muse-link`、Home Manager のモジュール `homeManagerModules.default` を出します。モジュールは2つのユーザーサービスを定義し、秘密情報はファイルのパスで受け取ります（sops-nix などで置いたファイルを指定します）。
+
+```nix
+{
+  imports = [ inputs.beeper-agent-bridge.homeManagerModules.default ];
+  services.beeper-agent-bridge = {
+    enable = true;
+    beeperTokenFile = config.sops.secrets.beeper-token.path;
+    configFile = config.sops.templates."beeper-agent-bridge.json".path;
+  };
+  services.muse-link = {
+    enable = true;
+    sdkTokenFile = config.sops.secrets.muse-sdk-token.path;
+  };
+}
+```
+
+- bridge は既定で `127.0.0.1:8787` で待ち受け、`beeper-server.service` の起動後に動きます。暗号化の鍵は初回の起動時に状態ディレクトリへ作ります。
+- muse-link は既定で `127.0.0.1:8788` で待ち受けます。bearer トークンは初回の起動時に作るので、bridge の設定の受信先の `tokenFile` に同じパスを指定します。未ペアリングなら、ログに Muse アプリで追加するデバイス名が出ます。
+- muse-link のパッケージは、公式 SDK が拒否するルート証明書を除いた証明書の束を使います。`/etc/ssl/certs` は読みません。

@@ -14,6 +14,10 @@ const databasePath = process.env.BRIDGE_DB_PATH;
 if (!databasePath) throw new Error("BRIDGE_DB_PATH is required.");
 const database = openDatabase(databasePath);
 const sender = createWebhookSender(config.callbackDestinations);
+// Receivers come from the operator configuration, so they may be on loopback next to the bridge.
+const receiverSender = createWebhookSender(config.callbackDestinations, {
+  operatorUrls: config.connections.flatMap((connection) => (connection.receiver ? [connection.receiver.url] : [])),
+});
 
 const adapter = createBeeperAdapter();
 const resolveChatIds = (chatIds: string[]) => Promise.all(chatIds.map((chatId) => adapter.resolveChatId(chatId)));
@@ -29,7 +33,7 @@ let delivering: Promise<unknown> | undefined;
 const deliveryTimer = setInterval(() => {
   delivering ??= Promise.all([
     deliverMcpEvents(database, { sender, signal: controller.signal }),
-    deliverToReceivers(database, config, { sender, signal: controller.signal }),
+    deliverToReceivers(database, config, { sender: receiverSender, signal: controller.signal }),
   ])
     .catch(() => console.error("Event delivery failed; retrying."))
     .finally(() => (delivering = undefined));

@@ -12,7 +12,8 @@
     "typecheck": "vp check --no-fmt --no-lint",
     "test": "vp test run",
     "prepare": "vp config --no-agent",
-    "db:generate": "drizzle-kit generate"
+    "db:generate": "drizzle-kit generate",
+    "build": "vp pack src/main.ts --format esm --platform node --out-dir dist"
   },
   "dependencies": {
     "@modelcontextprotocol/server": "catalog:",

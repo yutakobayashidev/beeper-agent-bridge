@@ -4,3 +4,4 @@ node_modules/
 result*
 *.tsbuildinfo
 .vitest/
+dist/

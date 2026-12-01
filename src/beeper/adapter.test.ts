@@ -1,4 +1,7 @@
+import { mkdtempSync, writeFileSync } from "node:fs";
 import { createServer, type IncomingMessage, type Server } from "node:http";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { afterEach, expect, it, vi } from "vite-plus/test";
 import { WebSocketServer, type RawData, type WebSocket } from "ws";
 import { createBeeperAdapter, UnknownChatError } from "./adapter";
@@ -77,6 +80,21 @@ it("reports HTTP failures without the chat ID", async () => {
   const adapter = createBeeperAdapter({ apiUrl, token: "secret" });
   await expect(adapter.readMessages("private-chat")).rejects.toThrow("Beeper read failed with HTTP 401.");
   await expect(adapter.readMessages("private-chat")).rejects.not.toThrow(/private-chat/);
+});
+
+it("reads the token from BEEPER_TOKEN_FILE", async () => {
+  const directory = mkdtempSync(join(tmpdir(), "beeper-token-"));
+  writeFileSync(join(directory, "token"), "from-file\n");
+  vi.stubEnv("BEEPER_TOKEN_FILE", join(directory, "token"));
+  const requests: IncomingMessage[] = [];
+  const { apiUrl } = await listen((request, response) => {
+    requests.push(request);
+    response.setHeader("content-type", "application/json");
+    response.end(JSON.stringify(page));
+  });
+  await createBeeperAdapter({ apiUrl }).readMessages("chat-one");
+  expect(requests[0]?.headers.authorization).toBe("Bearer from-file");
+  vi.unstubAllEnvs();
 });
 
 it("requires a token", () => {

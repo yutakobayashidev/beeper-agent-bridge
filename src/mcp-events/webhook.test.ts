@@ -112,3 +112,17 @@ describe("callback address validation", () => {
     expect(mocks.https).toHaveBeenCalledTimes(1);
   });
 });
+
+describe("operator-configured receivers", () => {
+  it("reaches an operator-listed receiver on loopback", async () => {
+    mocks.http.mockImplementation(respond(202, "127.0.0.1", "127.0.0.1", 4));
+    const send = createWebhookSender({}, { operatorUrls: ["http://127.0.0.1:8788/v1/messages"] });
+    await expect(send("http://127.0.0.1:8788/v1/messages", "{}", {})).resolves.toEqual({ status: 202, body: "" });
+  });
+  it("keeps the destination rules for any other URL", async () => {
+    const send = createWebhookSender({}, { operatorUrls: ["http://127.0.0.1:8788/v1/messages"] });
+    await expect(send("http://127.0.0.1:8788/other", "{}", {})).rejects.toMatchObject({ reason: "invalid_url" });
+    await expect(send("https://127.0.0.1/v1/messages", "{}", {})).rejects.toMatchObject({ reason: "invalid_address" });
+    expect(mocks.http).not.toHaveBeenCalled();
+  });
+});

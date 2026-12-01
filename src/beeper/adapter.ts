@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { z } from "zod";
 import { beeperMessageText } from "./message-text";
 
@@ -55,8 +56,13 @@ export function createBeeperAdapter(
   options: BeeperAdapterOptions = {},
 ): BeeperAdapter & { resolveChatId(this: void, chatId: string): Promise<string> } {
   const apiUrl = new URL(options.apiUrl ?? process.env.BEEPER_API_URL ?? "http://127.0.0.1:23373");
-  const token = (options.token ?? process.env.BEEPER_TOKEN ?? "").trim();
-  if (!token) throw new Error("Set BEEPER_TOKEN to a Beeper Desktop API token.");
+  const tokenFile = process.env.BEEPER_TOKEN_FILE;
+  const token = (
+    options.token ??
+    process.env.BEEPER_TOKEN ??
+    (tokenFile ? readFileSync(tokenFile, "utf8") : "")
+  ).trim();
+  if (!token) throw new Error("Set BEEPER_TOKEN or BEEPER_TOKEN_FILE to a Beeper Desktop API token.");
   const targetId = (options.targetId ?? process.env.BEEPER_HOST_ID ?? "beeper").trim();
   const request = options.fetch ?? fetch;
   const headers = { Authorization: `Bearer ${token}` };

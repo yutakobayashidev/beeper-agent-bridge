@@ -9,7 +9,12 @@
   };
 
   outputs =
-    { nixpkgs, nur-packages, ... }:
+    {
+      self,
+      nixpkgs,
+      nur-packages,
+      ...
+    }:
 
     let
       supportedSystems = [
@@ -66,6 +71,8 @@
         in
         {
           inherit beeper-server beeper-cli;
+          beeper-agent-bridge = pkgs.callPackage ./nix/bridge.nix { };
+          muse-link = pkgs.callPackage ./nix/muse-link.nix { };
           beeper-server-image = pkgs.dockerTools.buildLayeredImage {
             name = "beeper-agent-bridge/beeper-server";
             tag = "dev";
@@ -102,6 +109,8 @@
             };
           };
         };
+
+      homeManagerModules.default = import ./nix/hm-module.nix { inherit self; };
 
       formatter = forEachSupportedSystem (_: pkgs: pkgs.nixfmt-tree);
     };
