@@ -23,7 +23,7 @@ Bridge は Beeper の Desktop API に接続し、`/mcp` で MCP を提供しま�
 | `docker/.state/muse-connection-token`、`muse-link-token` | `--muse` のときだけ作ります。Muse が bridge に送るトークンと、bridge が muse-link に送るトークンです。 |
 | `docker/.state/data/` | SQLite のデータベース。 |
 
-エージェントを追加するときは、[エージェントとの接続](integrations.md#共通の準備)の手順でトークンを作り、その SHA-256 を `connections` に加えてから `docker compose -f docker/compose.yaml restart bridge` で再起動します。更新は `docker compose -f docker/compose.yaml pull` のあとに `up -d` です。
+エージェントを追加するときは、[エージェントとの接続](integrations.md#エージェントを接続する前に)の手順でトークンを作り、その SHA-256 を `connections` に加えてから `docker compose -f docker/compose.yaml restart bridge` で再起動します。更新は `docker compose -f docker/compose.yaml pull` のあとに `up -d` です。
 
 muse-link のペアリングでは、`docker compose -f docker/compose.yaml logs -f muse-link` でログを追います。未ペアリングの間は、Muse アプリで追加するデバイス名（`MuseGadgetXXXXXX` など）がログに出ます（[Muse](integrations.md#muse)）。
 

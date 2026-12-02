@@ -7,6 +7,9 @@ services:
     image: ghcr.io/yutakobayashidev/beeper-agent-bridge:latest
     # Beeper keeps its API on the host's loopback, so the bridge shares the host network.
     network_mode: host
+    # Uncomment if an agent's callback is on your tailnet and the container cannot resolve its
+    # name: this is Tailscale's resolver, which also answers for public names.
+    # dns: [100.100.100.100]
     # Run as the owner of docker/.state so the bridge can read its secrets and write its database.
     user: "${HOST_UID:?Run docker/setup.sh first}:${HOST_GID:?Run docker/setup.sh first}"
     environment:

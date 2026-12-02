@@ -49,18 +49,22 @@ You need a Linux host with Docker and a signed-in Beeper on it: [Beeper Desktop]
    docker compose -f docker/compose.yaml up -d
    ```
 
-4. Add the bridge to your agent as an MCP server at `http://127.0.0.1:8787/mcp` with the header `Authorization: Bearer <contents of docker/.state/agent-token>`. Then follow the guide for your agent below.
+4. Connect your agent, following its guide under [Connect an agent](#connect-an-agent). An agent on the same host uses `http://127.0.0.1:8787/mcp` with the header `Authorization: Bearer <contents of docker/.state/agent-token>`.
 
 [Running the bridge](docs/running.md) explains every file `setup.sh` writes and how to run with Nix or from source.
 
 ## Connect an agent
 
-| Agent | How it receives events | Status | Guide |
+Each guide covers both sides: the bridge configuration and what to set on the agent.
+
+| Agent | How it receives events | What you set up on the agent's side | Status |
 | --- | --- | --- | --- |
-| Hermes Agent | MCP Events | Verified | [Hermes Agent](docs/integrations.md#hermes-agent) |
-| Muse | Webhook to muse-link, which posts to a side chat | Verified | [Muse](docs/integrations.md#muse) |
-| Grok Bot | Webhook to a routine trigger | Not verified | [Grok Bot](docs/integrations.md#grok-bot) |
-| ChatGPT Dots | MCP Events | Not verified | [ChatGPT Dots](docs/integrations.md#chatgpt-dots) |
+| [Hermes Agent](docs/integrations.md#hermes-agent) | MCP Events | Two MCP servers and the webhook platform in `config.yaml`, and an HTTPS URL for the webhook | Verified |
+| [Muse](docs/integrations.md#muse) | Webhook to muse-link, which posts to a side chat | muse-link pairing, Muse's Tailscale integration, a custom connector | Verified |
+| [Grok Bot](docs/integrations.md#grok-bot) | Webhook to a routine trigger | A routine with a webhook trigger, the Tailscale plugin, a custom connector | Not verified |
+| [ChatGPT Dots](docs/integrations.md#chatgpt-dots) | MCP Events | An OpenAI Secure MCP Tunnel with `tunnel-client`, a ChatGPT plugin | Not verified |
+
+An agent on another machine cannot reach the bridge on loopback. [Network access](docs/integrations.md#network-access) shows how to publish the bridge and Beeper MCP on a tailnet with Tailscale Serve, how to allow callbacks to a tailnet address, and where the Secure MCP Tunnel fits.
 
 ## Run with Nix
 
@@ -83,6 +87,7 @@ See [Nix and Home Manager](docs/running.md#nix-and-home-manager) for the options
 
 - [Running the bridge](docs/running.md): Docker, Nix, configuration, and environment variables
 - [Beeper hosts](docs/beeper-hosts.md): setting up Beeper Desktop or Beeper Server
-- [Agent integrations](docs/integrations.md): connecting each agent and network access
+- [Agent integrations](docs/integrations.md): connecting each agent
+- [Network access](docs/integrations.md#network-access): tailnet, callbacks, and the Secure MCP Tunnel
 - [Event behavior](docs/events.md) · [Architecture](docs/architecture.md) · [Glossary](GLOSSARY.md) · [Development environment](docs/dev-environment.md)
 - Design decisions: [agent trigger interfaces](docs/adr/0001-agent-trigger-interfaces.md) · [event delivery](docs/adr/0002-event-delivery-pipeline.md) · [subscription registration](docs/adr/0003-agent-registered-subscriptions.md) · [Muse delivery](docs/adr/0004-muse-send-only-gadget.md)
