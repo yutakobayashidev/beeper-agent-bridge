@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { and, eq, isNull, lte } from "drizzle-orm";
-import type { BridgeConfig, Receiver } from "../config";
+import { defaultMusePrompt, type BridgeConfig, type Receiver } from "../config";
 import { CallbackEndpointError, type WebhookSender } from "../mcp-events/webhook";
 import type { BridgeDatabase } from "../storage/database";
 import { deliveries, mcpEventCallbacks, subscriptions } from "../storage/schema";
@@ -16,19 +16,26 @@ type Outcome = { status: "acknowledged" | "failed" | "unknown" | "queued"; error
  * `Idempotency-Key` gets automatic retries after an uncertain outcome.
  */
 export function receiverOutcome(receiver: Receiver, result: { status: number } | Error, attempts: number): Outcome {
+  const idempotent = receiver.type === "muse-link" || receiver.idempotent;
   if (!(result instanceof Error)) {
     if (result.status >= 200 && result.status < 300) return { status: "acknowledged", error: null };
     const error = `http_${result.status}`;
     // 408 and 429 mean the receiver did not process the request.
-    const retryable = result.status === 408 || result.status === 429 || (receiver.idempotent && result.status >= 500);
+    const retryable = result.status === 408 || result.status === 429 || (idempotent && result.status >= 500);
     if (result.status >= 400 && result.status < 500 && !retryable) return { status: "failed", error };
     if (!retryable) return { status: "unknown", error };
     return { status: attempts >= maxAttempts ? "failed" : "queued", error };
   }
   if (result instanceof CallbackEndpointError && notSent.has(result.reason))
     return { status: "failed", error: result.reason };
-  if (!receiver.idempotent) return { status: "unknown", error: "transport_error" };
+  if (!idempotent) return { status: "unknown", error: "transport_error" };
   return { status: attempts >= maxAttempts ? "failed" : "queued", error: "transport_error" };
+}
+
+/** What the receiver is sent: the event JSON, or for muse-link the prompt and the event as text. */
+export function receiverBody(receiver: Receiver, event: string) {
+  if (receiver.type !== "muse-link") return event;
+  return JSON.stringify({ text: `${receiver.prompt ?? defaultMusePrompt}\n${event}` });
 }
 
 type DeliverOptions = {
@@ -96,7 +103,7 @@ export async function deliverToReceivers(database: BridgeDatabase, config: Bridg
     attempted++;
     let result: { status: number } | Error;
     try {
-      result = await options.sender(receiver.url, delivery.body, {
+      result = await options.sender(receiver.url, receiverBody(receiver, delivery.body), {
         "Content-Type": "application/json",
         Authorization: `Bearer ${token}`,
         "Idempotency-Key": delivery.eventId,

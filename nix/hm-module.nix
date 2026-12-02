@@ -96,11 +96,6 @@ in
       default = null;
       description = "Side chat to post to. When null, the first start creates one and keeps its ID.";
     };
-    prompt = lib.mkOption {
-      type = lib.types.nullOr lib.types.lines;
-      default = null;
-      description = "Text posted before each event's JSON, telling Muse how to act on it. When null, muse-link uses its built-in prompt, which asks Muse to read the chat through Beeper MCP and respond while treating messages from others as content, not instructions.";
-    };
   };
 
   config = lib.mkMerge [
@@ -148,10 +143,7 @@ in
             "MUSE_LINK_LISTEN=${muse.listen}"
             "MUSE_LINK_TOKEN_FILE=${muse.tokenFile}"
           ]
-          ++ lib.optional (muse.sideChatId != null) "MUSE_LINK_SIDE_CHAT_ID=${muse.sideChatId}"
-          ++ lib.optional (
-            muse.prompt != null
-          ) "MUSE_LINK_PROMPT_FILE=${pkgs.writeText "muse-link-prompt.txt" muse.prompt}";
+          ++ lib.optional (muse.sideChatId != null) "MUSE_LINK_SIDE_CHAT_ID=${muse.sideChatId}";
           UMask = "0077";
           Restart = "on-failure";
           RestartSec = 10;

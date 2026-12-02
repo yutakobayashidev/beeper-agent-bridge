@@ -30,10 +30,9 @@ if [[ ! -f .state/config.json ]]; then
       \"id\": \"muse\",
       \"tokenSha256\": \"$(digest muse-connection-token)\",
       \"receiver\": {
-        \"type\": \"webhook\",
+        \"type\": \"muse-link\",
         \"url\": \"http://127.0.0.1:8788/v1/messages\",
-        \"tokenFile\": \"/state/muse-link-token\",
-        \"idempotent\": true
+        \"tokenFile\": \"/state/muse-link-token\"
       }
     }"
   fi

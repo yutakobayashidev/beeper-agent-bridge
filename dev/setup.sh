@@ -25,10 +25,9 @@ cat > .state/bridge-config.json <<JSON
       "id": "muse",
       "tokenSha256": "$muse",
       "receiver": {
-        "type": "webhook",
+        "type": "muse-link",
         "url": "http://muse-link:8788/v1/messages",
-        "tokenFile": "/run/bridge/muse-link-token",
-        "idempotent": true
+        "tokenFile": "/run/bridge/muse-link-token"
       }
     }
   ],
