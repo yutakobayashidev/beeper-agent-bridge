@@ -48,25 +48,25 @@ flowchart LR
 
 ```mermaid
 flowchart TB
-  subgraph mcp["MCP server (src/mcp)"]
+  subgraph mcp["MCP server (bridge/src/mcp)"]
     auth["Bearer token → connection"]
-    events["events/* (src/mcp-events)"]
-    tools["subscribe_chats etc. (src/subscriptions)"]
+    events["events/* (bridge/src/mcp-events)"]
+    tools["subscribe_chats etc. (bridge/src/subscriptions)"]
   end
 
-  subgraph watch["Beeper listener (src/beeper)"]
+  subgraph watch["Beeper listener (bridge/src/beeper)"]
     adapter["Adapter<br/>HTTP + WebSocket"]
     listener["Reconciler<br/>checkpoints, dedup"]
   end
 
-  subgraph deliver["Delivery (src/delivery, src/mcp-events)"]
+  subgraph deliver["Delivery (bridge/src/delivery, bridge/src/mcp-events)"]
     enqueue["enqueueMessageEvent"]
     mcpDeliver["deliverMcpEvents"]
     receiverDeliver["deliverToReceivers"]
     sender["Webhook sender<br/>DNS pinning, no redirects"]
   end
 
-  db[("SQLite<br/>(src/storage)")]
+  db[("SQLite<br/>(bridge/src/storage)")]
 
   auth --> events & tools
   events & tools -- "subscriptions" --> db
@@ -238,4 +238,4 @@ flowchart LR
   bridge --> muselink
 ```
 
-すべてのサービスは loopback で待ち受けます。外に出すのは MCP のエンドポイントだけで、たとえば Tailscale Serve で公開し、どのエージェントが届くかは tailnet の ACL で決めます。開発では Docker Compose（[開発環境](dev-environment.md)）、本番では Nix のパッケージと Home Manager のモジュール（[起動と設定](running.md#nix-と-home-manager-で動かす)）で動かします。
+すべてのサービスは loopback で待ち受けます。外に出すのは MCP のエンドポイントだけで、たとえば Tailscale Serve で公開し、どのエージェントが届くかは tailnet の ACL で決めます。本番では、公開イメージを Docker Compose で動かすか（[Docker](running.md#docker)）、Nix のパッケージと Home Manager のモジュールを使います（[Nix と Home Manager で動かす](running.md#nix-と-home-manager-で動かす)）。開発用には、Beeper Server と Hermes も含めた別の Compose 構成があります（[開発環境](dev-environment.md)）。

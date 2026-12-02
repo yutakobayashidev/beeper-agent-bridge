@@ -53,7 +53,7 @@ Run Beeper Server, the bridge, and Hermes in a disposable Docker Compose stack, 
 | Service | Contents |
 | --- | --- |
 | `beeper` | Beeper Server and CLI from nur-packages, built into an image with Nix. Data lives in the `beeper-data` volume. |
-| `bridge` | This repository. It accepts Hermes as the `hermes` connection. |
+| `bridge` | Built from `bridge/`. It accepts Hermes as the `hermes` connection. |
 | `hermes-tls` | Caddy terminating TLS in front of the Hermes webhook listener. |
 | `hermes` | The official image. It registers the standard Beeper MCP and the bridge MCP (`events: true`) and receives webhooks on port 8644. |
 
@@ -79,6 +79,6 @@ This removes all local state, but the signed-in device stays on the Beeper accou
 2. Start it with `docker compose -f dev/compose.yaml up -d muse-link`.
 3. When unpaired, the log asks you to add `MuseGadgetXXXXXX`. In the Muse app, turn on Developer mode under **Settings > Devices**, then choose that device under **Add Device**. This is the only time Bluetooth is used.
 
-Send notifications with `POST http://muse-link:8788/v1/messages`, `Authorization: Bearer <value of dev/.state/muse-link-token>`, and `Idempotency-Key`. `{"text": "..."}` is posted as is; any other JSON is posted as external data with a note. A repeated `Idempotency-Key` is not posted again for seven days. A notification whose outcome became uncertain after sending started is marked `unknown` and never resent automatically.
+Send notifications with `POST http://muse-link:8788/v1/messages`, `Authorization: Bearer <value of dev/.state/muse-link-token>`, and `Idempotency-Key`. `{"text": "..."}` is posted as is; any other JSON is posted after the prompt (see [muse-link](../muse-link/README.md#http-api)). A repeated `Idempotency-Key` is not posted again for seven days. A notification whose outcome became uncertain after sending started is marked `unknown` and never resent automatically.
 
 The bridge has a `muse` connection whose events go to muse-link. Call the bridge MCP (`http://bridge:8787/mcp`) with the token in `dev/.state/muse-connection-token` and subscribe with `subscribe_chats`. Messages you send to Note to self are `beeper.message.sent`, so include both event types when testing.

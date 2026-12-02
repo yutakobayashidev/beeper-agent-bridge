@@ -15,8 +15,9 @@ services:
 
   bridge:
     build:
-      context: ..
-      dockerfile: dev/bridge.Dockerfile
+      context: ../bridge
+    # dev/.state holds owner-only files; root reads them under both rootful and rootless Docker.
+    user: "0:0"
     depends_on:
       beeper:
         condition: service_started

@@ -1,1 +1,2 @@
-vp staged
+# The TypeScript project and its tools live in bridge/.
+cd bridge && exec node_modules/.bin/vp staged
