@@ -2,23 +2,86 @@
 
 [日本語](docs/ja/README.md)
 
-Trigger AI agents and automations when new messages arrive in selected Beeper chats. Use Beeper's built-in MCP to find a chat, then subscribe to its message events for delivery to Hermes Agent, Muse, Grok Bot, or ChatGPT Dots.
+Start an AI agent when a new message arrives in a Beeper chat you chose. The agent finds the chat with Beeper's built-in MCP and subscribes to it through the bridge's MCP. The bridge watches Beeper and delivers each new message to the agent: as an MCP Events callback when the agent supports them, or as a webhook to a receiver you configure when it does not.
 
-Agents with MCP Events subscribe through it. Agents without MCP Events subscribe through MCP tools, and the bridge posts to a webhook receiver the operator binds to their connection. The Hermes Agent and Muse paths are verified end to end; Grok Bot and ChatGPT Dots are not yet. See [agent integrations](docs/integrations.md).
+```mermaid
+flowchart LR
+  beeper["Beeper Desktop or Beeper Server"]
+  bridge["beeper-agent-bridge"]
+  agent["Agent: Hermes, Muse, Grok Bot, ChatGPT Dots"]
+  receiver["Webhook receiver, such as muse-link"]
 
-## Choose a Beeper host
+  agent -->|"1. find a chat (Beeper MCP)"| beeper
+  agent -->|"2. subscribe (bridge MCP)"| bridge
+  beeper -->|"3. new message (WebSocket)"| bridge
+  bridge -->|"4a. MCP Events callback"| agent
+  bridge -->|"4b. webhook"| receiver
+  receiver --> agent
+```
 
-| Host | When to use it | Setup |
+## What is in this repository
+
+| Directory | Contents | How to run it |
 | --- | --- | --- |
-| Beeper Desktop | A signed-in desktop can stay online and you can approve OAuth in its UI. | [Desktop setup](docs/beeper-hosts.md#beeper-desktop) |
-| Beeper Server | You want a native headless service with persistent state. | [Server setup](docs/beeper-hosts.md#beeper-server) · [Nix example](examples/nix/beeper-server.nix) |
+| [`bridge/`](bridge/) | The bridge: an MCP server written in TypeScript | Docker image `ghcr.io/yutakobayashidev/beeper-agent-bridge`, Nix package, or from source |
+| [`muse-link/`](muse-link/) | A send-only Muse gadget in Python that posts events to a Muse side chat | Docker image `ghcr.io/yutakobayashidev/beeper-agent-bridge-muse-link` or Nix package |
+| [`docker/`](docker/) | Docker Compose setup for running both next to Beeper | `docker compose` |
+| [`nix/`](nix/) | Nix packages and a Home Manager module | Nix flake |
+| [`dev/`](dev/) | Disposable stack with Beeper Server, the bridge, and Hermes for development | [Development environment](docs/dev-environment.md) |
 
-## Route events to an agent
+## Quick start with Docker
 
-1. Use a Beeper MCP connection to find the conversation and copy its `chatId`.
-2. Subscribe to new messages for that ID. The agent registers the subscription through the bridge's MCP. Agents without MCP Events use a registration tool, and the operator binds each connection to its receiver.
-3. The bridge observes the selected conversation over Beeper's WebSocket and sends the event to the subscriber. The agent can fetch the conversation from Beeper when it needs more context.
+You need a Linux host with Docker and a signed-in Beeper on it: [Beeper Desktop](docs/beeper-hosts.md#beeper-desktop) with the Desktop API enabled, or [Beeper Server](docs/beeper-hosts.md#beeper-server).
 
-See [running the bridge](docs/running.md), [architecture](docs/architecture.md), [the development environment](docs/dev-environment.md), [agent integrations and network access](docs/integrations.md), [event behavior](docs/events.md), and the [glossary](GLOSSARY.md).
+1. Clone the repository and create the secrets and configuration. Add `--muse` to also set up muse-link.
 
-[Architecture decisions](docs/adr/0001-agent-trigger-interfaces.md) · [Event delivery](docs/adr/0002-event-delivery-pipeline.md) · [Subscription registration](docs/adr/0003-agent-registered-subscriptions.md) · [Muse delivery](docs/adr/0004-muse-send-only-gadget.md)
+   ```sh
+   git clone https://github.com/yutakobayashidev/beeper-agent-bridge
+   cd beeper-agent-bridge
+   docker/setup.sh
+   ```
+
+2. Save the Beeper Desktop API token to `docker/.state/beeper-token`. In Beeper Desktop, create it under **Settings → Developers**. For Beeper Server, see [Beeper hosts](docs/beeper-hosts.md#beeper-server).
+3. Start the bridge.
+
+   ```sh
+   docker compose -f docker/compose.yaml up -d
+   ```
+
+4. Add the bridge to your agent as an MCP server at `http://127.0.0.1:8787/mcp` with the header `Authorization: Bearer <contents of docker/.state/agent-token>`. Then follow the guide for your agent below.
+
+[Running the bridge](docs/running.md) explains every file `setup.sh` writes and how to run with Nix or from source.
+
+## Connect an agent
+
+| Agent | How it receives events | Status | Guide |
+| --- | --- | --- | --- |
+| Hermes Agent | MCP Events | Verified | [Hermes Agent](docs/integrations.md#hermes-agent) |
+| Muse | Webhook to muse-link, which posts to a side chat | Verified | [Muse](docs/integrations.md#muse) |
+| Grok Bot | Webhook to a routine trigger | Not verified | [Grok Bot](docs/integrations.md#grok-bot) |
+| ChatGPT Dots | MCP Events | Not verified | [ChatGPT Dots](docs/integrations.md#chatgpt-dots) |
+
+## Run with Nix
+
+The flake provides the packages `beeper-agent-bridge` and `muse-link` and the Home Manager module `homeManagerModules.default`, which runs both as user services.
+
+```nix
+{
+  imports = [ inputs.beeper-agent-bridge.homeManagerModules.default ];
+  services.beeper-agent-bridge = {
+    enable = true;
+    beeperTokenFile = config.sops.secrets.beeper-token.path;
+    configFile = config.sops.templates."beeper-agent-bridge.json".path;
+  };
+}
+```
+
+See [Nix and Home Manager](docs/running.md#nix-and-home-manager) for the options.
+
+## Documentation
+
+- [Running the bridge](docs/running.md): Docker, Nix, configuration, and environment variables
+- [Beeper hosts](docs/beeper-hosts.md): setting up Beeper Desktop or Beeper Server
+- [Agent integrations](docs/integrations.md): connecting each agent and network access
+- [Event behavior](docs/events.md) · [Architecture](docs/architecture.md) · [Glossary](GLOSSARY.md) · [Development environment](docs/dev-environment.md)
+- Design decisions: [agent trigger interfaces](docs/adr/0001-agent-trigger-interfaces.md) · [event delivery](docs/adr/0002-event-delivery-pipeline.md) · [subscription registration](docs/adr/0003-agent-registered-subscriptions.md) · [Muse delivery](docs/adr/0004-muse-send-only-gadget.md)

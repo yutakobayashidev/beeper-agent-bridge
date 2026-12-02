@@ -30,6 +30,9 @@ jobs:
     timeout-minutes: 15
     permissions:
       contents: read
+    defaults:
+      run:
+        working-directory: bridge
     steps:
       - uses: actions/checkout@v7.0.1
         with:

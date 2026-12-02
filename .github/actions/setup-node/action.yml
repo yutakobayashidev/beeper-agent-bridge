@@ -5,11 +5,16 @@ runs:
   using: composite
   steps:
     - uses: pnpm/action-setup@v6.0.10 # zizmor: ignore[unpinned-uses] -- pinned by actions.lock through the $/ caller
+      with:
+        package_json_file: bridge/package.json
     - uses: actions/setup-node@v7.0.0 # zizmor: ignore[unpinned-uses] -- pinned by actions.lock through the $/ caller
       with:
-        node-version-file: .node-version
+        node-version-file: bridge/.node-version
         cache: pnpm
+        cache-dependency-path: bridge/pnpm-lock.yaml
     - run: npm run setup
       shell: bash
+      working-directory: bridge
     - run: pnpm i --frozen-lockfile && pnpm rebuild
       shell: bash
+      working-directory: bridge

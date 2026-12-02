@@ -14,15 +14,15 @@ stdenv.mkDerivation (finalAttrs: {
   version = "0.0.0";
 
   src = lib.fileset.toSource {
-    root = ../.;
+    root = ../bridge;
     fileset = lib.fileset.unions [
-      ../package.json
-      ../pnpm-lock.yaml
-      ../pnpm-workspace.yaml
-      ../tsconfig.json
-      ../vite.config.ts
-      ../src
-      ../drizzle
+      ../bridge/package.json
+      ../bridge/pnpm-lock.yaml
+      ../bridge/pnpm-workspace.yaml
+      ../bridge/tsconfig.json
+      ../bridge/vite.config.ts
+      ../bridge/src
+      ../bridge/drizzle
     ];
   };
 

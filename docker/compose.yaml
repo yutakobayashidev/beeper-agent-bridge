@@ -1,0 +1,40 @@
+# Run the bridge next to Beeper Desktop or Beeper Server on the same Linux host.
+# Run `docker/setup.sh` once first; see docs/running.md.
+name: beeper-agent-bridge
+
+services:
+  bridge:
+    image: ghcr.io/yutakobayashidev/beeper-agent-bridge:latest
+    # Beeper keeps its API on the host's loopback, so the bridge shares the host network.
+    network_mode: host
+    # Run as the owner of docker/.state so the bridge can read its secrets and write its database.
+    user: "${HOST_UID:?Run docker/setup.sh first}:${HOST_GID:?Run docker/setup.sh first}"
+    environment:
+      BRIDGE_LISTEN: 127.0.0.1:8787
+      BRIDGE_CONFIG_FILE: /state/config.json
+      BRIDGE_CREDENTIAL_KEY_FILE: /state/credential-key
+      BRIDGE_DB_PATH: /state/data/bridge.sqlite
+      BEEPER_API_URL: http://127.0.0.1:23373
+      BEEPER_TOKEN_FILE: /state/beeper-token
+    volumes:
+      - ./.state:/state
+    restart: unless-stopped
+
+  # Muse only: `docker compose --profile muse up -d`.
+  muse-link:
+    profiles: [muse]
+    image: ghcr.io/yutakobayashidev/beeper-agent-bridge-muse-link:latest
+    network_mode: host
+    environment:
+      MUSE_LINK_LISTEN: 127.0.0.1:8788
+      MUSE_LINK_TOKEN_FILE: /state/muse-link-token
+      MUSEGADGET_SDK_TOKEN: ${MUSE_SDK_TOKEN:-}
+    volumes:
+      - ./.state/muse-link-token:/state/muse-link-token:ro
+      - muse-link-data:/var/lib/muse-link
+      # Bluetooth pairing only: BlueZ on the host, reached over the system bus.
+      - /run/dbus/system_bus_socket:/run/dbus/system_bus_socket
+    restart: unless-stopped
+
+volumes:
+  muse-link-data:

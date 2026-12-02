@@ -48,25 +48,25 @@ See [agent integrations](integrations.md) for per-agent setup and network reacha
 
 ```mermaid
 flowchart TB
-  subgraph mcp["MCP server (src/mcp)"]
+  subgraph mcp["MCP server (bridge/src/mcp)"]
     auth["Bearer token → connection"]
-    events["events/* (src/mcp-events)"]
-    tools["subscribe_chats etc. (src/subscriptions)"]
+    events["events/* (bridge/src/mcp-events)"]
+    tools["subscribe_chats etc. (bridge/src/subscriptions)"]
   end
 
-  subgraph watch["Beeper listener (src/beeper)"]
+  subgraph watch["Beeper listener (bridge/src/beeper)"]
     adapter["Adapter<br/>HTTP + WebSocket"]
     listener["Reconciler<br/>checkpoints, dedup"]
   end
 
-  subgraph deliver["Delivery (src/delivery, src/mcp-events)"]
+  subgraph deliver["Delivery (bridge/src/delivery, bridge/src/mcp-events)"]
     enqueue["enqueueMessageEvent"]
     mcpDeliver["deliverMcpEvents"]
     receiverDeliver["deliverToReceivers"]
     sender["Webhook sender<br/>DNS pinning, no redirects"]
   end
 
-  db[("SQLite<br/>(src/storage)")]
+  db[("SQLite<br/>(bridge/src/storage)")]
 
   auth --> events & tools
   events & tools -- "subscriptions" --> db
@@ -238,4 +238,4 @@ flowchart LR
   bridge --> muselink
 ```
 
-Everything listens on loopback. Only the MCP endpoint is exposed, for example through Tailscale Serve, and the tailnet ACL decides which agents can reach it. Run with Docker Compose for development ([development environment](dev-environment.md)) or with the Nix package and Home Manager module in production ([running the bridge](running.md#run-with-nix-and-home-manager)).
+Everything listens on loopback. Only the MCP endpoint is exposed, for example through Tailscale Serve, and the tailnet ACL decides which agents can reach it. In production, run the published images with Docker Compose ([Docker](running.md#docker)) or the Nix package and Home Manager module ([Nix and Home Manager](running.md#nix-and-home-manager)). For development, a separate Compose stack also runs Beeper Server and Hermes ([development environment](dev-environment.md)).

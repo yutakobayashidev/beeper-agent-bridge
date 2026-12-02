@@ -2,13 +2,66 @@
 
 [日本語トップ](README.md) · [English](../running.md)
 
-Bridge は Beeper の Desktop API に接続し、`/mcp` で MCP Events を提供します。Beeper と同じホストで動かし、Desktop API はループバックのまま使います。
+Bridge は Beeper の Desktop API に接続し、`/mcp` で MCP を提供します。Beeper は Desktop API と WebSocket をループバックでしか公開しないため、bridge は Beeper と同じホストで動かします。起動方法は [Docker](#docker)、[Nix と Home Manager](#nix-と-home-manager-で動かす)、[ソースから](#ソースから動かす)の3つです。どの方法でも、同じ[環境変数](#環境変数)と[設定ファイル](#設定ファイル)を読みます。
+
+## Docker
+
+[`docker/compose.yaml`](../../docker/compose.yaml) は、公開済みのイメージをホストのネットワークで動かします。そのため bridge は `127.0.0.1:23373` の Beeper に接続し、`127.0.0.1:8787` で待ち受けます。Linux が必要です。macOS と Windows の Docker Desktop では、コンテナからホストのループバックをこの方法で共有できません。
+
+1. `docker/setup.sh` を実行します。muse-link も使う場合は `docker/setup.sh --muse` です。再実行しても既存のファイルは上書きしません。
+2. Beeper のトークンを `docker/.state/beeper-token` に保存します（[Beeper の導入](beeper-hosts.md)）。
+3. `docker compose -f docker/compose.yaml up -d` で起動します。muse-link も動かす場合は、先に `docker/.env` の `MUSE_SDK_TOKEN` を埋め、`--profile muse` を付けます。
+
+`setup.sh` は次のファイルを作ります。`docker/.env` と `docker/.state/` は Git の管理外です。
+
+| ファイル | 内容 |
+| --- | --- |
+| `docker/.env` | bridge を動かす UID と GID、`MUSE_SDK_TOKEN`。rootless Docker では UID を 0 にします。コンテナ内の root がホストの実行ユーザーに対応するためです。 |
+| `docker/.state/config.json` | 接続 `agent` を1つ持つ[設定ファイル](#設定ファイル)。`--muse` を付けると、イベントを muse-link に送る接続 `muse` も加えます。 |
+| `docker/.state/agent-token` | エージェントが bridge に送る bearer トークン。設定ファイルには SHA-256 だけを書きます。 |
+| `docker/.state/credential-key` | コールバックの署名鍵を暗号化する鍵。作り直すと保存済みの購読を使えなくなります。 |
+| `docker/.state/muse-connection-token`、`muse-link-token` | `--muse` のときだけ作ります。Muse が bridge に送るトークンと、bridge が muse-link に送るトークンです。 |
+| `docker/.state/data/` | SQLite のデータベース。 |
+
+エージェントを追加するときは、[エージェントとの接続](integrations.md#共通の準備)の手順でトークンを作り、その SHA-256 を `connections` に加えてから `docker compose -f docker/compose.yaml restart bridge` で再起動します。更新は `docker compose -f docker/compose.yaml pull` のあとに `up -d` です。
+
+muse-link のペアリングでは、`docker compose -f docker/compose.yaml logs -f muse-link` でログを追います。未ペアリングの間は、Muse アプリで追加するデバイス名（`MuseGadgetXXXXXX` など）がログに出ます（[Muse](integrations.md#muse)）。
+
+## Nix と Home Manager で動かす
+
+flake は `packages.x86_64-linux.beeper-agent-bridge` と `packages.x86_64-linux.muse-link`、Home Manager のモジュール `homeManagerModules.default` を出します。モジュールは2つのユーザーサービスを定義し、秘密情報はファイルのパスで受け取ります（sops-nix などで置いたファイルを指定します）。
+
+```nix
+{
+  imports = [ inputs.beeper-agent-bridge.homeManagerModules.default ];
+  services.beeper-agent-bridge = {
+    enable = true;
+    beeperTokenFile = config.sops.secrets.beeper-token.path;
+    configFile = config.sops.templates."beeper-agent-bridge.json".path;
+  };
+  services.muse-link = {
+    enable = true;
+    sdkTokenFile = config.sops.secrets.muse-sdk-token.path;
+  };
+}
+```
+
+- bridge は既定で `127.0.0.1:8787` で待ち受け、`beeper-server.service` の起動後に動きます。暗号化の鍵は初回の起動時に状態ディレクトリへ作ります。
+- muse-link は既定で `127.0.0.1:8788` で待ち受けます。bearer トークンは初回の起動時に作るので、bridge の設定の受信先の `tokenFile` に同じパスを指定します。未ペアリングなら、ログに Muse アプリで追加するデバイス名が出ます。
+- `services.muse-link.prompt` で、各イベントの前に付ける指示文を設定できます（`MUSE_LINK_PROMPT_FILE`）。未設定なら既定の指示文を使います。詳しくは [Muse](integrations.md#muse) を見てください。
+- muse-link のパッケージは、公式 SDK が拒否するルート証明書を除いた証明書の束を使います。`/etc/ssl/certs` は読みません。
+
+## ソースから動かす
+
+Bridge は [`bridge/`](../../bridge/) にある pnpm のプロジェクトで、Node.js 24 が必要です。
 
 ```sh
+cd bridge
+pnpm install
 BRIDGE_CONFIG_FILE=/etc/beeper-agent-bridge/config.json \
 BRIDGE_DB_PATH=/var/lib/beeper-agent-bridge/bridge.sqlite \
 BRIDGE_CREDENTIAL_KEY_FILE=/run/secrets/bridge-credential-key \
-BEEPER_TOKEN="$(cat /run/secrets/beeper-token)" \
+BEEPER_TOKEN_FILE=/run/secrets/beeper-token \
 pnpm start
 ```
 
@@ -22,6 +75,7 @@ pnpm start
 | `BRIDGE_LISTEN` | 待ち受けるアドレス。既定は `127.0.0.1:8787` |
 | `BEEPER_API_URL` | Desktop API の URL。既定は `http://127.0.0.1:23373` |
 | `BEEPER_TOKEN` | Desktop API のトークン |
+| `BEEPER_TOKEN_FILE` | Desktop API のトークンを書いたファイル。`BEEPER_TOKEN` が未設定のときに読む |
 | `BEEPER_HOST_ID` | チェックポイントとイベントに記録する Beeper ホストの名前。既定は `beeper` |
 
 暗号化の鍵は `head -c 32 /dev/urandom | base64` で作れます。鍵を作り直すと、保存済みの購読の署名鍵を復号できなくなります。
@@ -51,27 +105,3 @@ pnpm start
 ## MCP Events の互換性
 
 Bridge は SEP-3415 の `io.modelcontextprotocol/events` 拡張として対応を表明し、試作仕様を読むクライアント向けにトップレベルの `events` も併記します。エラーコードは SEP-3415 の番号（解除対象がない場合は `-32023`、コールバックの検証失敗は `-32027`）を使います。履歴の再生には対応しないため、配信と購読の応答の `cursor` は常に `null` です。
-
-## Nix と Home Manager で動かす
-
-flake は `packages.x86_64-linux.beeper-agent-bridge` と `packages.x86_64-linux.muse-link`、Home Manager のモジュール `homeManagerModules.default` を出します。モジュールは2つのユーザーサービスを定義し、秘密情報はファイルのパスで受け取ります（sops-nix などで置いたファイルを指定します）。
-
-```nix
-{
-  imports = [ inputs.beeper-agent-bridge.homeManagerModules.default ];
-  services.beeper-agent-bridge = {
-    enable = true;
-    beeperTokenFile = config.sops.secrets.beeper-token.path;
-    configFile = config.sops.templates."beeper-agent-bridge.json".path;
-  };
-  services.muse-link = {
-    enable = true;
-    sdkTokenFile = config.sops.secrets.muse-sdk-token.path;
-  };
-}
-```
-
-- bridge は既定で `127.0.0.1:8787` で待ち受け、`beeper-server.service` の起動後に動きます。暗号化の鍵は初回の起動時に状態ディレクトリへ作ります。
-- muse-link は既定で `127.0.0.1:8788` で待ち受けます。bearer トークンは初回の起動時に作るので、bridge の設定の受信先の `tokenFile` に同じパスを指定します。未ペアリングなら、ログに Muse アプリで追加するデバイス名が出ます。
-- `services.muse-link.prompt` で、各イベントの前に付ける指示文を設定できます（`MUSE_LINK_PROMPT_FILE`）。未設定なら既定の指示文を使います。詳しくは [Muse](integrations.md#muse) を見てください。
-- muse-link のパッケージは、公式 SDK が拒否するルート証明書を除いた証明書の束を使います。`/etc/ssl/certs` は読みません。
