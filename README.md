@@ -6,14 +6,9 @@
 
 [![CI](https://github.com/yutakobayashidev/beeper-agent-bridge/actions/workflows/ci.yml/badge.svg)](https://github.com/yutakobayashidev/beeper-agent-bridge/actions/workflows/ci.yml)
 [![Docker](https://github.com/yutakobayashidev/beeper-agent-bridge/actions/workflows/docker.yml/badge.svg)](https://github.com/yutakobayashidev/beeper-agent-bridge/actions/workflows/docker.yml)
-[![GHCR](https://img.shields.io/badge/ghcr.io-images-2496ED?logo=docker&logoColor=white)](https://github.com/yutakobayashidev/beeper-agent-bridge/pkgs/container/beeper-agent-bridge)
 [![Nix flake](https://img.shields.io/badge/Nix-flake-5277C3?logo=nixos&logoColor=white)](flake.nix)
 [![License: MIT](https://img.shields.io/badge/license-MIT-yellow.svg)](LICENSE)
-<br>
 [![MCP Events](https://img.shields.io/badge/MCP-Events%20(SEP--3415)-8A2BE2)](docs/running.md#mcp-events-compatibility)
-[![Beeper](https://img.shields.io/badge/Beeper-Desktop%20%7C%20Server-6C47FF)](docs/beeper-hosts.md)
-[![TypeScript](https://img.shields.io/badge/TypeScript-bridge-3178C6?logo=typescript&logoColor=white)](bridge/)
-[![Python](https://img.shields.io/badge/Python-muse--link-3776AB?logo=python&logoColor=white)](muse-link/)
 
 [日本語](docs/ja/README.md)
 
