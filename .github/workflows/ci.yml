@@ -24,9 +24,6 @@ jobs:
           nix_conf: |
             access-tokens = github.com=${{ github.token }}
       - run: nix flake check
-      - name: Evaluate the Home Manager example against this checkout
-        working-directory: nix/example
-        run: nix eval --raw --no-write-lock-file --override-input beeper-agent-bridge ../.. .#homeConfigurations.example.activationPackage.drvPath
 
   node:
     runs-on: ubuntu-latest
