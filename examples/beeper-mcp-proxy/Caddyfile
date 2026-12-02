@@ -1,0 +1,24 @@
+# Lets an agent on another machine use Beeper's built-in MCP. Beeper serves it only on loopback
+# and expects its own bearer token, so this proxy forwards /v0/mcp alone and adds the token from
+# the BEEPER_MCP_TOKEN environment variable. It listens on a Unix socket: put a private TLS
+# ingress (for example Tailscale Serve) in front and restrict who can reach it, because Beeper
+# MCP includes tools that send messages. See docs/beeper-hosts.md.
+{
+	admin off
+	auto_https off
+}
+
+http:// {
+	bind unix//run/beeper-mcp/gateway.sock
+
+	handle /v0/mcp {
+		reverse_proxy 127.0.0.1:23373 {
+			header_up Host 127.0.0.1:23373
+			header_up Authorization "Bearer {env.BEEPER_MCP_TOKEN}"
+		}
+	}
+
+	handle {
+		respond 404
+	}
+}

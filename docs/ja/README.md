@@ -27,6 +27,7 @@ flowchart LR
 | [`muse-link/`](../../muse-link/) | イベントを Muse のサイドチャットに投稿する、送信専用の Muse ガジェット（Python） | Docker イメージ `ghcr.io/yutakobayashidev/beeper-agent-bridge-muse-link`、Nix パッケージ |
 | [`docker/`](../../docker/) | 両方を Beeper の隣で動かす Docker Compose の構成 | `docker compose` |
 | [`nix/`](../../nix/) | Nix パッケージと Home Manager モジュール | Nix flake |
+| [`examples/`](../../examples/) | そのまま適用できる [Home Manager の構成例](../../examples/home-manager/)と、離れたマシンから Beeper MCP を使うための[プロキシの例](../../examples/beeper-mcp-proxy/Caddyfile) | コピーして調整 |
 | [`dev/`](../../dev/) | Beeper Server、bridge、Hermes をまとめた使い捨ての開発環境 | [開発環境](dev-environment.md) |
 
 ## Docker で始める
@@ -76,7 +77,7 @@ flake はパッケージ `beeper-agent-bridge` と `muse-link`、両方をユー
 }
 ```
 
-オプションは [Nix と Home Manager で動かす](running.md#nix-と-home-manager-で動かす)にあります。
+Beeper Server も含めた構成の全体は [`examples/home-manager/`](../../examples/home-manager/) にあります。オプションは [Nix と Home Manager で動かす](running.md#nix-と-home-manager-で動かす)にあります。
 
 ## ドキュメント
 

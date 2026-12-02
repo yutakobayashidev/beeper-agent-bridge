@@ -14,7 +14,7 @@
 
 ## Beeper Server
 
-`beeper-server` と `beeper-cli` を用意します。[Home Manager 構成例](../../examples/nix/beeper-server.nix) は、両パッケージを Nix のパッケージセットから受け取ります。パッケージ定義は [nur-packages](https://github.com/yutakobayashidev/nur-packages/tree/main/pkgs/beeper-server) にあります。構成を適用し、サーバー上の対話端末でログインします。
+`beeper-server` と `beeper-cli` を用意します。Nix では、[Home Manager の構成例](../../examples/home-manager/)で Beeper Server と bridge をまとめて動かせます。両パッケージはこのリポジトリの flake から取得し、flake は [nur-packages](https://github.com/yutakobayashidev/nur-packages/tree/main/pkgs/beeper-server) の定義でビルドします。サーバーを起動し、サーバー上の対話端末でログインします。
 
 ```sh
 systemctl --user status beeper-server
@@ -32,4 +32,4 @@ Bridge とエージェントは、Beeper Server がログイン時に保存す�
 
 systemd が Beeper Server を起動する構成では、CLI に `--remote` を指定します。サーバーの状態は `~/.local/state/beeper-server`、CLI の認証情報は CLI が指定する保存先に永続化します。ログアウト後も稼働させる場合はユーザーの linger を有効にします。nightly が待ち受け前に落ちる場合、実行時ライブラリと ELF のパッチに使う環境を確認してください。元の Nix 構成では両方に stable nixpkgs を使っています。 [dotnix の運用記録](https://github.com/yutakobayashidev/dotnix/blob/main/docs/beeper-server.md)
 
-離れたマシンから MCP に接続する場合は、限定公開の HTTPS 入口から `/v0/mcp` だけを転送する構成を使えます。[Caddy 構成例](../../examples/nix/Caddyfile) は非公開の Unix ソケットで待ち受けます。プロキシの実行用ディレクトリを用意し、`BEEPER_MCP_TOKEN` を実行時のシークレットとして渡します。転送先の MCP には送信などの書き込み機能もあるため、入口で利用者を制限します。Bridge は Beeper と同じホストで動かし、WebSocket はループバックのまま利用します。 [dotnix のプロキシ設定](https://github.com/yutakobayashidev/dotnix/blob/main/systems/nixos/UM790-Pro/beeper-mcp.nix)
+離れたマシンから MCP に接続する場合は、限定公開の HTTPS 入口から `/v0/mcp` だけを転送する構成を使えます。[Caddy 構成例](../../examples/beeper-mcp-proxy/Caddyfile) は非公開の Unix ソケットで待ち受けます。プロキシの実行用ディレクトリを用意し、`BEEPER_MCP_TOKEN` を実行時のシークレットとして渡します。転送先の MCP には送信などの書き込み機能もあるため、入口で利用者を制限します。Bridge は Beeper と同じホストで動かし、WebSocket はループバックのまま利用します。 [dotnix のプロキシ設定](https://github.com/yutakobayashidev/dotnix/blob/main/systems/nixos/UM790-Pro/beeper-mcp.nix)
