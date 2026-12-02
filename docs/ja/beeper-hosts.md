@@ -14,7 +14,7 @@
 
 ## Beeper Server
 
-`beeper-server` と `beeper-cli` を用意します。Nix では、[Home Manager の構成例](../../examples/home-manager/)で Beeper Server と bridge をまとめて動かせます。両パッケージはこのリポジトリの flake から取得し、flake は [nur-packages](https://github.com/yutakobayashidev/nur-packages/tree/main/pkgs/beeper-server) の定義でビルドします。サーバーを起動し、サーバー上の対話端末でログインします。
+`beeper-server` と `beeper-cli` を用意します。Nix では、[Home Manager の構成例](../../nix/example/)で Beeper Server と bridge をまとめて動かせます。両パッケージはこのリポジトリの flake から取得し、flake は [nur-packages](https://github.com/yutakobayashidev/nur-packages/tree/main/pkgs/beeper-server) の定義でビルドします。サーバーを起動し、サーバー上の対話端末でログインします。
 
 ```sh
 systemctl --user status beeper-server

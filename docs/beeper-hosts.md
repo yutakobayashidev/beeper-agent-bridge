@@ -14,7 +14,7 @@ Keep Desktop running while monitoring. See the [Beeper MCP guide](https://develo
 
 ## Beeper Server
 
-Install the native `beeper-server` and `beeper-cli` packages. With Nix, the [Home Manager example](../examples/home-manager/) runs Beeper Server and the bridge together; it takes both packages from this repository's flake, which builds them from [nur-packages](https://github.com/yutakobayashidev/nur-packages/tree/main/pkgs/beeper-server). Start the server and use an interactive terminal on it to complete sign-in.
+Install the native `beeper-server` and `beeper-cli` packages. With Nix, the [Home Manager example](../nix/example/) runs Beeper Server and the bridge together; it takes both packages from this repository's flake, which builds them from [nur-packages](https://github.com/yutakobayashidev/nur-packages/tree/main/pkgs/beeper-server). Start the server and use an interactive terminal on it to complete sign-in.
 
 ```sh
 systemctl --user status beeper-server

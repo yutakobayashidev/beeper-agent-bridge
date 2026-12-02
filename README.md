@@ -26,8 +26,8 @@ flowchart LR
 | [`bridge/`](bridge/) | The bridge: an MCP server written in TypeScript | Docker image `ghcr.io/yutakobayashidev/beeper-agent-bridge`, Nix package, or from source |
 | [`muse-link/`](muse-link/) | A send-only Muse gadget in Python that posts events to a Muse side chat | Docker image `ghcr.io/yutakobayashidev/beeper-agent-bridge-muse-link` or Nix package |
 | [`docker/`](docker/) | Docker Compose setup for running both next to Beeper | `docker compose` |
-| [`nix/`](nix/) | Nix packages and a Home Manager module | Nix flake |
-| [`examples/`](examples/) | A complete [Home Manager configuration](examples/home-manager/) and a [proxy for remote Beeper MCP access](examples/beeper-mcp-proxy/Caddyfile) | Copy and adapt |
+| [`nix/`](nix/) | Nix packages, a Home Manager module, and a [complete example configuration](nix/example/) | Nix flake |
+| [`examples/`](examples/) | A [proxy for remote Beeper MCP access](examples/beeper-mcp-proxy/Caddyfile) | Copy and adapt |
 | [`dev/`](dev/) | Disposable stack with Beeper Server, the bridge, and Hermes for development | [Development environment](docs/dev-environment.md) |
 
 ## Quick start with Docker
@@ -77,7 +77,7 @@ The flake provides the packages `beeper-agent-bridge` and `muse-link` and the Ho
 }
 ```
 
-[`examples/home-manager/`](examples/home-manager/) is a complete configuration that also runs Beeper Server. See [Nix and Home Manager](docs/running.md#nix-and-home-manager) for the options.
+[`nix/example/`](nix/example/) is a complete configuration that also runs Beeper Server. See [Nix and Home Manager](docs/running.md#nix-and-home-manager) for the options.
 
 ## Documentation
 
