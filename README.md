@@ -2,7 +2,21 @@
 
 [日本語](docs/ja/README.md)
 
-Start an AI agent when a new message arrives in a Beeper chat you chose. The agent finds the chat with Beeper's built-in MCP and subscribes to it through the bridge's MCP. The bridge watches Beeper and delivers each new message to the agent: as an MCP Events callback when the agent supports them, or as a webhook to a receiver you configure when it does not.
+Start an AI agent when a new message arrives in a Beeper chat you chose.
+
+Beeper puts WhatsApp, Telegram, Signal, iMessage, Slack and other networks in one place, and its built-in MCP lets an agent read and send messages in all of them. But the agent acts only when you ask it to: nothing tells it that a message has just arrived. This bridge adds that missing push. You pick the chats; each new message in them wakes your agent, which reads the conversation through Beeper MCP and does what you told it to do for that chat.
+
+## What you can do with it
+
+- **Summarize and draft replies.** When a specific person or group writes to you, the agent summarizes what they said or drafts a reply for you to check.
+- **Start work from a request.** When a message asks for something, the agent starts looking it up or doing the task, then reports back in the chat or wherever you told it to.
+- **Let an agent triage your notifications.** Subscribe only to the chats that matter, and let the agent decide which messages need you now and which can wait.
+
+The bridge only delivers. It never replies by itself, and it watches only the chats an agent subscribed to. What the agent does with a message is up to the agent and the instructions you give it.
+
+## How it works
+
+The agent finds the chat with Beeper's built-in MCP and subscribes to it through the bridge's MCP. The bridge watches Beeper and delivers each new message to the agent: as an MCP Events callback when the agent supports them, or as a webhook to a receiver you configure when it does not.
 
 ```mermaid
 flowchart LR
