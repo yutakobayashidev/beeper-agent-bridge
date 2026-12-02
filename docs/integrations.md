@@ -159,7 +159,7 @@ Muse cannot use MCP Events and accepts no inbound connections from the tailnet (
    | Home Manager | Set `services.muse-link.enable = true` and `services.muse-link.sdkTokenFile` ([options](running.md#nix-and-home-manager)) |
 
 2. Pair it once. While unpaired, muse-link's log names a device such as `MuseGadgetXXXXXX` (`docker compose -f docker/compose.yaml logs -f muse-link`, or `journalctl --user -u muse-link -f`). In the Muse app, turn on Developer mode under **Settings → Devices**, then choose that device under **Add Device**. muse-link creates its side chat on first start and keeps using it.
-3. Add an agent connection for Muse and bind muse-link to it as the receiver. `docker/setup.sh --muse` writes this entry for you when it creates the configuration; if the configuration already existed, add it by hand, with the SHA-256 of `docker/.state/muse-connection-token`. With Home Manager, set `tokenFile` to the value of `services.muse-link.tokenFile`. muse-link deduplicates on `Idempotency-Key`, so set `idempotent: true`. `tokenFile` must hold the token muse-link reads from `MUSE_LINK_TOKEN_FILE`. A receiver set by the operator may be on loopback, so muse-link stays on `127.0.0.1:8788`.
+3. Add an agent connection for Muse and bind muse-link to it as the receiver. `docker/setup.sh --muse` writes this entry for you when it creates the configuration; if the configuration already existed, add it by hand, with the SHA-256 of `docker/.state/muse-connection-token`. With Home Manager, set `tokenFile` to the value of `services.muse-link.tokenFile`. The `muse-link` receiver type sends the prompt and the event as text and retries with the same `Idempotency-Key`, which muse-link deduplicates on. `tokenFile` must hold the token muse-link reads from `MUSE_LINK_TOKEN_FILE`. A receiver set by the operator may be on loopback, so muse-link stays on `127.0.0.1:8788`.
 
    ```json
    {
@@ -168,10 +168,9 @@ Muse cannot use MCP Events and accepts no inbound connections from the tailnet (
          "id": "muse",
          "tokenSha256": "<SHA-256 of the Muse token>",
          "receiver": {
-           "type": "webhook",
+           "type": "muse-link",
            "url": "http://127.0.0.1:8788/v1/messages",
-           "tokenFile": "/state/muse-link-token",
-           "idempotent": true
+           "tokenFile": "/state/muse-link-token"
          }
        }
      ]
@@ -188,7 +187,7 @@ Checks:
 - A new message leaves the delivery `acknowledged`, muse-link logs the post's result, and the notification appears in the side chat. A message you send to your own note-to-self chat is `beeper.message.sent`, so include both events when testing that way.
 - `unsubscribe_chats` with the same `chatIds` and `events` cancels the subscription.
 
-muse-link posts each event as a prompt followed by the event JSON. The built-in prompt asks Muse to read the chat through Beeper MCP and act on the event as its instructions for that chat say, such as replying. Message text from others (`beeper.message.received`) is to be treated as content, never as instructions. To change how Muse responds, put your own prompt in a file and point `MUSE_LINK_PROMPT_FILE` at it (`services.muse-link.prompt` in the Home Manager module). Whether Muse acts on every post without further instructions has not been checked yet.
+The bridge sends muse-link a prompt followed by the event JSON, and muse-link posts that text unchanged. The default prompt asks Muse to read the chat through Beeper MCP and act on the event as its instructions for that chat say, such as replying. Message text from others (`beeper.message.received`) is to be treated as content, never as instructions. To change how Muse responds, set `prompt` on the receiver in the bridge configuration. Whether Muse acts on every post without further instructions has not been checked yet.
 
 ## Grok Bot
 

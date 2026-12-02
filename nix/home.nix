@@ -52,10 +52,9 @@ in
           #   id = "muse";
           #   tokenSha256 = "<SHA-256 of the Muse token>";
           #   receiver = {
-          #     type = "webhook";
+          #     type = "muse-link";
           #     url = "http://127.0.0.1:8788/v1/messages";
           #     tokenFile = config.services.muse-link.tokenFile;
-          #     idempotent = true;
           #   };
           # }
         ];

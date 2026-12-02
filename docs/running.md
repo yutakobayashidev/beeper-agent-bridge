@@ -48,7 +48,6 @@ The flake provides `packages.x86_64-linux.beeper-agent-bridge`, `packages.x86_64
 
 - The bridge listens on `127.0.0.1:8787` by default and starts after `beeper-server.service`. It creates its encryption key in the state directory on first start.
 - muse-link listens on `127.0.0.1:8788` by default. It creates its bearer token on first start; set the bridge receiver's `tokenFile` to the same path. When unpaired, the log names the device to add in the Muse app.
-- `services.muse-link.prompt` sets the text posted before each event (`MUSE_LINK_PROMPT_FILE`). Leave it unset to use the built-in prompt; see [Muse](integrations.md#muse).
 - The muse-link package uses a certificate bundle without the roots the official SDK rejects, and never reads `/etc/ssl/certs`.
 - The configuration file holds only SHA-256 digests of agent tokens, so without sops-nix it can be a store file: `configFile = "${pkgs.writeText "bridge.json" (builtins.toJSON { connections = [ ... ]; })}"`.
 
@@ -92,7 +91,7 @@ Create the encryption key with `head -c 32 /dev/urandom | base64`. Replacing the
     {
       "id": "muse",
       "tokenSha256": "<SHA-256 of the token>",
-      "receiver": { "type": "webhook", "url": "http://muse-link:8788/v1/messages", "tokenFile": "/run/bridge/muse-link-token", "idempotent": true }
+      "receiver": { "type": "muse-link", "url": "http://muse-link:8788/v1/messages", "tokenFile": "/run/bridge/muse-link-token" }
     }
   ],
   "callbackDestinations": { "http://hermes:8644": ["172.20.0.3"] }
@@ -101,7 +100,7 @@ Create the encryption key with `head -c 32 /dev/urandom | base64`. Replacing the
 
 `connections` lists agent connections. An agent sends `Authorization: Bearer <token>`, and the bridge identifies the connection from the token's hash. Subscriptions belong to one connection, which alone can refresh or cancel them. Compute the hash with `printf %s "$TOKEN" | sha256sum`.
 
-`receiver` is where events go for an agent without MCP Events ([ADR 0003](adr/0003-agent-registered-subscriptions.md)). The connection gets tools to register subscriptions (`subscribe_chats`, `unsubscribe_chats`, `list_chat_subscriptions`). Their arguments choose only chats and event types, never the destination. The bridge posts the event JSON with the bearer token from `tokenFile` and the event ID as `Idempotency-Key`. `idempotent` states whether the receiver deduplicates on `Idempotency-Key`. When `true`, transient failures are retried with the same key; when `false`, uncertain sends become `unknown` and are never resent ([ADR 0002](adr/0002-event-delivery-pipeline.md)).
+`receiver` is where events go for an agent without MCP Events ([ADR 0003](adr/0003-agent-registered-subscriptions.md)). The connection gets tools to register subscriptions (`subscribe_chats`, `unsubscribe_chats`, `list_chat_subscriptions`). Their arguments choose only chats and event types, never the destination. There are two receiver types. `webhook` posts the event JSON to any HTTPS endpoint. `muse-link` posts to [muse-link](../muse-link/README.md) as `{"text": "<prompt>\n<event JSON>"}`; `prompt` is optional and defaults to one that asks Muse to read the chat and act ([Muse](integrations.md#muse)). Both send the bearer token from `tokenFile` and the event ID as `Idempotency-Key`. For `webhook`, `idempotent` states whether the receiver deduplicates on `Idempotency-Key`. When `true`, transient failures are retried with the same key; when `false`, uncertain sends become `unknown` and are never resent ([ADR 0002](adr/0002-event-delivery-pipeline.md)). `muse-link` always retries, because muse-link deduplicates.
 
 `callbackDestinations` allows callbacks on private networks, pinning each origin to the addresses its DNS must return. Only Tailscale, RFC 1918, and IPv6 unique local addresses qualify. Loopback and link-local addresses are rejected even when listed. Listed origins may use HTTP or a port other than 443. Other callbacks must use HTTPS on port 443 at a public address. Receiver URLs are written by the operator, so these rules do not apply to them; a receiver may be on loopback, such as `http://127.0.0.1:8788/...`.
 

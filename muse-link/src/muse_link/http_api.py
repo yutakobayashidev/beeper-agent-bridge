@@ -12,7 +12,6 @@ from collections.abc import Callable
 from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-from muse_link.config import DEFAULT_PROMPT
 from muse_link.store import Store
 
 MAX_BODY_BYTES = 32 * 1024
@@ -20,18 +19,17 @@ _IDEMPOTENCY_KEY = re.compile(r"[\x21-\x7e]{1,128}")
 _RECEIPT_PATH = re.compile(r"/v1/messages/(rcpt_[0-9a-f]{24})")
 
 
-def notification_text(body: bytes, prompt: str = DEFAULT_PROMPT) -> str:
-    """A `text` field is posted as is. Any other JSON is an event, posted after the operator's prompt."""
+def notification_text(body: bytes) -> str:
+    """The body is `{"text": "..."}` and nothing else. The caller writes any instructions for Muse."""
     payload = json.loads(body)
-    if isinstance(payload, dict) and isinstance(payload.get("text"), str) and set(payload) == {"text"}:
-        if not payload["text"].strip():
-            raise ValueError("text is empty")
-        return payload["text"]
-    return prompt + "\n" + json.dumps(payload, ensure_ascii=False, separators=(",", ":"))
+    if not (isinstance(payload, dict) and set(payload) == {"text"} and isinstance(payload["text"], str)):
+        raise ValueError("body must be an object with only a text string")
+    if not payload["text"].strip():
+        raise ValueError("text is empty")
+    return payload["text"]
 
 
-def make_server(host: str, port: int, token: str, store: Store, wake: Callable[[], None],
-                prompt: str = DEFAULT_PROMPT) -> ThreadingHTTPServer:
+def make_server(host: str, port: int, token: str, store: Store, wake: Callable[[], None]) -> ThreadingHTTPServer:
     expected = ("Bearer " + token).encode()
 
     class Handler(BaseHTTPRequestHandler):
@@ -86,9 +84,9 @@ def make_server(host: str, port: int, token: str, store: Store, wake: Callable[[
             if key is not None and not _IDEMPOTENCY_KEY.fullmatch(key):
                 return self._reply(HTTPStatus.BAD_REQUEST, {"error": "invalid_idempotency_key"})
             try:
-                text = notification_text(self.rfile.read(length), prompt)
+                text = notification_text(self.rfile.read(length))
             except (ValueError, UnicodeDecodeError):
-                return self._reply(HTTPStatus.BAD_REQUEST, {"error": "invalid_json"})
+                return self._reply(HTTPStatus.BAD_REQUEST, {"error": "invalid_body"})
             receipt = store.accept(text, key)
             if not receipt.duplicate:
                 wake()

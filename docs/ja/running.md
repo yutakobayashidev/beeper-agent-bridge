@@ -48,7 +48,6 @@ flake は `packages.x86_64-linux.beeper-agent-bridge` と `packages.x86_64-linux
 
 - bridge は既定で `127.0.0.1:8787` で待ち受け、`beeper-server.service` の起動後に動きます。暗号化の鍵は初回の起動時に状態ディレクトリへ作ります。
 - muse-link は既定で `127.0.0.1:8788` で待ち受けます。bearer トークンは初回の起動時に作るので、bridge の設定の受信先の `tokenFile` に同じパスを指定します。未ペアリングなら、ログに Muse アプリで追加するデバイス名が出ます。
-- `services.muse-link.prompt` で、各イベントの前に付ける指示文を設定できます（`MUSE_LINK_PROMPT_FILE`）。未設定なら既定の指示文を使います。詳しくは [Muse](integrations.md#muse) を見てください。
 - muse-link のパッケージは、公式 SDK が拒否するルート証明書を除いた証明書の束を使います。`/etc/ssl/certs` は読みません。
 - 設定ファイルに入るのはエージェントのトークンの SHA-256 だけです。sops-nix を使わない場合は、`configFile = "${pkgs.writeText "bridge.json" (builtins.toJSON { connections = [ ... ]; })}"` のように Nix store のファイルにできます。
 
@@ -92,7 +91,7 @@ pnpm start
     {
       "id": "muse",
       "tokenSha256": "<トークンの SHA-256>",
-      "receiver": { "type": "webhook", "url": "http://muse-link:8788/v1/messages", "tokenFile": "/run/bridge/muse-link-token", "idempotent": true }
+      "receiver": { "type": "muse-link", "url": "http://muse-link:8788/v1/messages", "tokenFile": "/run/bridge/muse-link-token" }
     }
   ],
   "callbackDestinations": { "http://hermes:8644": ["172.20.0.3"] }
@@ -101,7 +100,7 @@ pnpm start
 
 `connections` はエージェント接続の一覧です。エージェントは `Authorization: Bearer <トークン>` で接続し、bridge はトークンのハッシュから接続を特定します。購読は接続ごとに分かれ、ほかの接続の購読は更新も解除もできません。トークンのハッシュは `printf %s "$TOKEN" | sha256sum` で求めます。
 
-`receiver` は、MCP Events を使わないエージェントの通知の届け先です（[ADR 0003](adr/0003-agent-registered-subscriptions.md)）。この接続には、購読を登録するツール（`subscribe_chats`、`unsubscribe_chats`、`list_chat_subscriptions`）が出ます。ツールの引数で選べるのは会話とイベントの種類だけで、届け先は変えられません。bridge はイベントの JSON を、`tokenFile` の bearer トークンと、イベント ID を値にした `Idempotency-Key` を付けて送ります。`idempotent` は、受け手が `Idempotency-Key` で重複を弾けるかを表します。`true` なら一時的な失敗のあとに同じキーで再試行し、`false` なら結果が分からない送信を `unknown` にして再送しません（[ADR 0002](adr/0002-event-delivery-pipeline.md)）。
+`receiver` は、MCP Events を使わないエージェントの通知の届け先です（[ADR 0003](adr/0003-agent-registered-subscriptions.md)）。この接続には、購読を登録するツール（`subscribe_chats`、`unsubscribe_chats`、`list_chat_subscriptions`）が出ます。ツールの引数で選べるのは会話とイベントの種類だけで、届け先は変えられません。受信先の種類は2つです。`webhook` は、イベントの JSON を任意の HTTPS の宛先に送ります。`muse-link` は、[muse-link](../../muse-link/README.md) に `{"text": "<指示文>\n<イベントの JSON>"}` の形で送ります。`prompt` は省略でき、省略時は会話を読んで対応するよう Muse に求める既定の指示文を使います（[Muse](integrations.md#muse)）。どちらも `tokenFile` の bearer トークンと、イベント ID を値にした `Idempotency-Key` を付けます。`webhook` の `idempotent` は、受け手が `Idempotency-Key` で重複を弾けるかを表します。`true` なら一時的な失敗のあとに同じキーで再試行し、`false` なら結果が分からない送信を `unknown` にして再送しません（[ADR 0002](adr/0002-event-delivery-pipeline.md)）。`muse-link` は、muse-link が重複を弾くので常に再試行します。
 
 `callbackDestinations` は、プライベートなネットワーク上のコールバック先を許可する一覧です。オリジンごとに、DNS が返すべき IP アドレスを固定します。Tailscale、RFC 1918、IPv6 のユニークローカルのアドレスだけを指定でき、ループバックとリンクローカルは指定しても拒否します。一覧にあるオリジンには HTTP と 443 以外のポートも使えます。一覧にないコールバックは、公開アドレスの HTTPS（443）に限ります。`receiver` の URL は運用者が書く宛先なので、この制限の対象外です。同じホストのループバック（`http://127.0.0.1:8788/...` など）にも送れます。
 

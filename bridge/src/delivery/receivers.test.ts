@@ -1,11 +1,12 @@
 import { afterEach, beforeEach, expect, it, vi } from "vite-plus/test";
-import type { BridgeConfig, Receiver } from "../config";
+import { z } from "zod";
+import { defaultMusePrompt, type BridgeConfig, type Receiver } from "../config";
 import { CallbackEndpointError, type WebhookSender } from "../mcp-events/webhook";
 import { subscribeChats } from "../subscriptions/tools";
 import { openDatabase, type BridgeDatabase } from "../storage/database";
 import { deliveries } from "../storage/schema";
 import { enqueueMessageEvent } from "./enqueue";
-import { deliverToReceivers, receiverOutcome } from "./receivers";
+import { deliverToReceivers, receiverBody, receiverOutcome } from "./receivers";
 
 let database: BridgeDatabase;
 const now = Date.parse("2026-12-01T00:00:00Z");
@@ -16,6 +17,7 @@ const idempotent: Receiver = {
   idempotent: true,
 };
 const oneShot: Receiver = { ...idempotent, idempotent: false };
+const museLink: Receiver = { type: "muse-link", url: "http://127.0.0.1:8788/v1/messages", tokenFile: "/token" };
 const config = (receiver: Receiver): BridgeConfig => ({
   connections: [{ id: "muse", tokenSha256: "0".repeat(64), receiver }],
   callbackDestinations: {},
@@ -99,4 +101,16 @@ it("fails a delivery without sending when the token file is unreadable", async (
   });
   expect(sender).not.toHaveBeenCalled();
   expect(database.select().from(deliveries).get()).toMatchObject({ status: "failed", lastError: "token_unavailable" });
+});
+
+it("sends muse-link the prompt and the event as text, and retries it like an idempotent receiver", async () => {
+  const sender = vi.fn<WebhookSender>().mockResolvedValue({ status: 202, body: "" });
+  await deliverToReceivers(database, config(museLink), options(sender, now + 2));
+  const { text } = z.object({ text: z.string() }).parse(JSON.parse(sender.mock.calls[0]?.[1] ?? "{}"));
+  expect(text.startsWith(`${defaultMusePrompt}\n{`)).toBe(true);
+  expect(JSON.parse(text.slice(defaultMusePrompt.length + 1))).toMatchObject({ data: { excerpt: "hi" } });
+
+  const custom = receiverBody({ ...museLink, prompt: "Reply to every message." }, "{}");
+  expect(JSON.parse(custom)).toEqual({ text: "Reply to every message.\n{}" });
+  expect(receiverOutcome(museLink, new Error("reset"), 1)).toEqual({ status: "queued", error: "transport_error" });
 });

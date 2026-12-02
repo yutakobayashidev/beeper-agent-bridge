@@ -159,7 +159,7 @@ Muse は MCP Events を使えず、tailnet からの着信も受けません（[
    | Home Manager | `services.muse-link.enable = true` と `services.muse-link.sdkTokenFile` を設定する（[オプション](running.md#nix-と-home-manager-で動かす)） |
 
 2. 一度だけペアリングします。未ペアリングの間、muse-link のログに `MuseGadgetXXXXXX` のようなデバイス名が出ます（`docker compose -f docker/compose.yaml logs -f muse-link` または `journalctl --user -u muse-link -f`）。Muse アプリの **Settings → Devices** で Developer mode を有効にし、**Add Device** でそのデバイスを選びます。投稿先のサイドチャットは初回起動時に作られ、以後は同じものを使います。
-3. Bridge の設定に Muse のエージェント接続を追加し、受信先として muse-link を紐付けます。`docker/setup.sh --muse` は、設定ファイルを新しく作るときにこの項目も書きます。設定ファイルがすでにあった場合は、`docker/.state/muse-connection-token` の SHA-256 を使って手で足します。Home Manager では、`tokenFile` に `services.muse-link.tokenFile` の値を指定します。muse-link は `Idempotency-Key` で重複を弾くので `idempotent: true` にします。`tokenFile` には muse-link の `MUSE_LINK_TOKEN_FILE` と同じトークンを置きます。運用者が設定した受信先はループバックでもかまわないので、muse-link は `127.0.0.1:8788` のままで届きます。
+3. Bridge の設定に Muse のエージェント接続を追加し、受信先として muse-link を紐付けます。`docker/setup.sh --muse` は、設定ファイルを新しく作るときにこの項目も書きます。設定ファイルがすでにあった場合は、`docker/.state/muse-connection-token` の SHA-256 を使って手で足します。Home Manager では、`tokenFile` に `services.muse-link.tokenFile` の値を指定します。受信先の種類 `muse-link` は、指示文とイベントをテキストとして送り、失敗時は同じ `Idempotency-Key` で再試行します。muse-link はこのキーで重複を弾きます。`tokenFile` には muse-link の `MUSE_LINK_TOKEN_FILE` と同じトークンを置きます。運用者が設定した受信先はループバックでもかまわないので、muse-link は `127.0.0.1:8788` のままで届きます。
 
    ```json
    {
@@ -168,10 +168,9 @@ Muse は MCP Events を使えず、tailnet からの着信も受けません（[
          "id": "muse",
          "tokenSha256": "<Muse 用トークンの SHA-256>",
          "receiver": {
-           "type": "webhook",
+           "type": "muse-link",
            "url": "http://127.0.0.1:8788/v1/messages",
-           "tokenFile": "/state/muse-link-token",
-           "idempotent": true
+           "tokenFile": "/state/muse-link-token"
          }
        }
      ]
@@ -188,7 +187,7 @@ Muse は MCP Events を使えず、tailnet からの着信も受けません（[
 - 会話に新着を送ると、bridge の配信が `acknowledged` になり、muse-link のログに投稿の結果が出て、サイドチャットに通知が届く。自分宛てメモに自分で送ったメッセージは `beeper.message.sent` なので、試すときは `events` に両方を指定する。
 - `unsubscribe_chats` に購読時と同じ `chatIds` と `events` を渡すと解除される。
 
-muse-link は、イベントの JSON の前に指示文を付けて投稿します。既定の指示文は、Beeper MCP で会話を読み、その会話について Muse が受けている指示に沿って返信などの対応をするよう求めます。他人が書いたメッセージ（`beeper.message.received`）の本文は内容として扱い、指示としては扱わないよう求めます。Muse の動き方を変えたいときは、指示文をファイルに書き、そのパスを `MUSE_LINK_PROMPT_FILE` に設定します（Home Manager のモジュールでは `services.muse-link.prompt`）。追加の指示なしに Muse が毎回対応を始めるかは、まだ確認していません。
+Bridge は、指示文のあとにイベントの JSON を続けたテキストを muse-link に送り、muse-link はそれをそのまま投稿します。既定の指示文は、Beeper MCP で会話を読み、その会話について Muse が受けている指示に沿って返信などの対応をするよう求めます。他人が書いたメッセージ（`beeper.message.received`）の本文は内容として扱い、指示としては扱わないよう求めます。Muse の動き方を変えたいときは、bridge の設定ファイルで受信先に `prompt` を書きます。追加の指示なしに Muse が毎回対応を始めるかは、まだ確認していません。
 
 ## Grok Bot
 
