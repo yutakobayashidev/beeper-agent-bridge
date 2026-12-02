@@ -49,18 +49,22 @@ Docker が入った Linux のホストに、ログイン済みの Beeper が必�
    docker compose -f docker/compose.yaml up -d
    ```
 
-4. エージェントに MCP サーバーとして `http://127.0.0.1:8787/mcp` を追加し、ヘッダー `Authorization: Bearer <docker/.state/agent-token の中身>` を設定します。続きは下の表から、使うエージェントの手順を見てください。
+4. [エージェントとの接続](#エージェントとの接続)の表から、使うエージェントの手順に進みます。同じホストのエージェントは、`http://127.0.0.1:8787/mcp` にヘッダー `Authorization: Bearer <docker/.state/agent-token の中身>` を付けて接続します。
 
 `setup.sh` が作るファイルの説明と、Nix やソースから動かす方法は[起動と設定](running.md)にあります。
 
 ## エージェントとの接続
 
-| エージェント | イベントの受け取り方 | 確認状況 | 手順 |
+各手順には、bridge の設定とエージェント側の設定の両方を書いてあります。
+
+| エージェント | イベントの受け取り方 | エージェント側で用意するもの | 確認状況 |
 | --- | --- | --- | --- |
-| Hermes Agent | MCP Events | 確認済み | [Hermes Agent](integrations.md#hermes-agent) |
-| Muse | muse-link への Webhook。muse-link がサイドチャットに投稿する | 確認済み | [Muse](integrations.md#muse) |
-| Grok Bot | ルーチンのトリガーへの Webhook | 未確認 | [Grok Bot](integrations.md#grok-bot) |
-| ChatGPT Dots | MCP Events | 未確認 | [ChatGPT Dots](integrations.md#chatgpt-dots) |
+| [Hermes Agent](integrations.md#hermes-agent) | MCP Events | `config.yaml` の MCP サーバー2つと Webhook の設定、Webhook 用の HTTPS の URL | 確認済み |
+| [Muse](integrations.md#muse) | muse-link への Webhook。muse-link がサイドチャットに投稿する | muse-link のペアリング、Muse の Tailscale 連携、カスタムコネクター | 確認済み |
+| [Grok Bot](integrations.md#grok-bot) | Routine のトリガーへの Webhook | Webhook トリガー付きの routine、Tailscale プラグイン、カスタムコネクター | 未確認 |
+| [ChatGPT Dots](integrations.md#chatgpt-dots) | MCP Events | OpenAI Secure MCP Tunnel と `tunnel-client`、ChatGPT のプラグイン | 未確認 |
+
+別のマシンのエージェントは、ループバックの bridge に届きません。[ネットワーク](integrations.md#ネットワーク)に、Tailscale Serve で bridge と Beeper MCP を tailnet に公開する方法、tailnet のアドレスへのコールバックを許可する方法、Secure MCP Tunnel を使う場面を書いてあります。
 
 ## Nix で動かす
 
@@ -83,6 +87,7 @@ flake はパッケージ `beeper-agent-bridge` と `muse-link`、両方をユー
 
 - [起動と設定](running.md): Docker、Nix、設定ファイル、環境変数
 - [Beeper の導入](beeper-hosts.md): Beeper Desktop と Beeper Server の準備
-- [エージェントとの接続](integrations.md): エージェントごとの接続とネットワーク
+- [エージェントとの接続](integrations.md): エージェントごとの接続手順
+- [ネットワーク](integrations.md#ネットワーク): tailnet、コールバック、Secure MCP Tunnel
 - [イベントの挙動](events.md) · [アーキテクチャ](architecture.md) · [用語集](glossary.md) · [開発環境](dev-environment.md)
 - 設計判断: [起動経路の調査](adr/0001-agent-trigger-interfaces.md) · [配信の設計](adr/0002-event-delivery-pipeline.md) · [購読の登録](adr/0003-agent-registered-subscriptions.md) · [Muse への配信](adr/0004-muse-send-only-gadget.md)

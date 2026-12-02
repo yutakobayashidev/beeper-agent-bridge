@@ -23,7 +23,7 @@ The bridge connects to the Beeper Desktop API and serves MCP at `/mcp`. Run it o
 | `docker/.state/muse-connection-token`, `muse-link-token` | With `--muse`: Muse's bearer token for the bridge, and the token the bridge sends to muse-link. |
 | `docker/.state/data/` | The SQLite database. |
 
-To add another agent, create a token and add its SHA-256 to `connections` as described in [agent integrations](integrations.md#shared-setup), then restart with `docker compose -f docker/compose.yaml restart bridge`. To update, run `docker compose -f docker/compose.yaml pull` and `up -d`.
+To add another agent, create a token and add its SHA-256 to `connections` as described in [agent integrations](integrations.md#before-you-connect-an-agent), then restart with `docker compose -f docker/compose.yaml restart bridge`. To update, run `docker compose -f docker/compose.yaml pull` and `up -d`.
 
 To pair muse-link, follow the log with `docker compose -f docker/compose.yaml logs -f muse-link`. When unpaired, it names a device such as `MuseGadgetXXXXXX` to add in the Muse app ([Muse](integrations.md#muse)).
 
