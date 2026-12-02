@@ -26,7 +26,7 @@ flowchart LR
 | [`bridge/`](bridge/) | The bridge: an MCP server written in TypeScript | Docker image `ghcr.io/yutakobayashidev/beeper-agent-bridge`, Nix package, or from source |
 | [`muse-link/`](muse-link/) | A send-only Muse gadget in Python that posts events to a Muse side chat | Docker image `ghcr.io/yutakobayashidev/beeper-agent-bridge-muse-link` or Nix package |
 | [`docker/`](docker/) | Docker Compose setup for running both next to Beeper | `docker compose` |
-| [`nix/`](nix/) | Nix packages and a Home Manager module | Nix flake |
+| [`nix/`](nix/) | Nix packages, a Home Manager module, and a [configuration to copy](nix/home.nix) | Nix flake |
 | [`examples/`](examples/) | A [proxy for remote Beeper MCP access](examples/beeper-mcp-proxy/Caddyfile) | Copy and adapt |
 | [`dev/`](dev/) | Disposable stack with Beeper Server, the bridge, and Hermes for development | [Development environment](docs/dev-environment.md) |
 

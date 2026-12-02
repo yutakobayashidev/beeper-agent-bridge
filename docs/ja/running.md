@@ -52,27 +52,7 @@ flake は `packages.x86_64-linux.beeper-agent-bridge` と `packages.x86_64-linux
 - muse-link のパッケージは、公式 SDK が拒否するルート証明書を除いた証明書の束を使います。`/etc/ssl/certs` は読みません。
 - 設定ファイルに入るのはエージェントのトークンの SHA-256 だけです。sops-nix を使わない場合は、`configFile = "${pkgs.writeText "bridge.json" (builtins.toJSON { connections = [ ... ]; })}"` のように Nix store のファイルにできます。
 
-Beeper Server もユーザーサービスにする場合は、flake が x86_64 Linux 向けにビルドするパッケージを使います。起動後のログインは [Beeper の導入](beeper-hosts.md#beeper-server)の手順で行います。
-
-```nix
-{ pkgs, inputs, ... }:
-let
-  beeper = inputs.beeper-agent-bridge.packages.${pkgs.stdenv.hostPlatform.system};
-in
-{
-  home.packages = [ beeper.beeper-cli ];
-  systemd.user.services.beeper-server = {
-    Unit.Description = "Beeper Server";
-    Service = {
-      ExecStart = "${beeper.beeper-server}/bin/beeper-server --host=127.0.0.1 --port=23373 --data-dir=%h/.local/state/beeper-server";
-      UMask = "0077";
-      Restart = "on-failure";
-      RestartSec = 5;
-    };
-    Install.WantedBy = [ "default.target" ];
-  };
-}
-```
+[`nix/home.nix`](../../nix/home.nix) は、Beeper Server もユーザーサービスとして動かす、コピーして使える構成です。Beeper Server には flake が x86_64 Linux 向けにビルドするパッケージを使います。起動後のログインは [Beeper の導入](beeper-hosts.md#beeper-server)の手順で行います。
 
 ## ソースから動かす
 

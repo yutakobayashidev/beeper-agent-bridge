@@ -52,27 +52,7 @@ The flake provides `packages.x86_64-linux.beeper-agent-bridge`, `packages.x86_64
 - The muse-link package uses a certificate bundle without the roots the official SDK rejects, and never reads `/etc/ssl/certs`.
 - The configuration file holds only SHA-256 digests of agent tokens, so without sops-nix it can be a store file: `configFile = "${pkgs.writeText "bridge.json" (builtins.toJSON { connections = [ ... ]; })}"`.
 
-To run Beeper Server as a user service too, use the packages the flake builds for x86_64 Linux. Sign in afterwards as described in [Beeper hosts](beeper-hosts.md#beeper-server).
-
-```nix
-{ pkgs, inputs, ... }:
-let
-  beeper = inputs.beeper-agent-bridge.packages.${pkgs.stdenv.hostPlatform.system};
-in
-{
-  home.packages = [ beeper.beeper-cli ];
-  systemd.user.services.beeper-server = {
-    Unit.Description = "Beeper Server";
-    Service = {
-      ExecStart = "${beeper.beeper-server}/bin/beeper-server --host=127.0.0.1 --port=23373 --data-dir=%h/.local/state/beeper-server";
-      UMask = "0077";
-      Restart = "on-failure";
-      RestartSec = 5;
-    };
-    Install.WantedBy = [ "default.target" ];
-  };
-}
-```
+[`nix/home.nix`](../nix/home.nix) is a configuration to copy that runs Beeper Server as a user service too, with the packages the flake builds for x86_64 Linux. Sign in afterwards as described in [Beeper hosts](beeper-hosts.md#beeper-server).
 
 ## From source
 
